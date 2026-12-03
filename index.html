@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="sw"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CASHIER SYSTEM - Mfumo wa Mhasibu</title>
+<style>*{box-sizing:border-box}body{font-family:Arial;background:#0f172a;color:#fff;margin:0}header{background:#020617;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:10}header b{font-size:18px}header b span{color:#facc15}nav{display:flex;gap:6px;overflow-x:auto;padding:10px;background:#1e293b;position:sticky;top:53px;z-index:9}nav button{white-space:nowrap;border:0;padding:9px 12px;border-radius:20px;background:#334155;color:#fff;cursor:pointer}nav button.active{background:#facc15;color:#000;font-weight:800}.wrap{max-width:1000px;margin:auto;padding:14px}.card{background:#1e293b;border-radius:16px;padding:16px;margin-bottom:14px}input,select,textarea{width:100%;padding:11px;border-radius:10px;border:1px solid #475569;background:#fff;color:#000;margin-top:5px}label{font-size:12px;color:#cbd5e1;display:block;margin-top:10px}.btn{width:100%;padding:13px;border:0;border-radius:12px;background:#facc15;font-weight:900;margin-top:12px;cursor:pointer}.btn2{background:#22c55e;color:#fff}.btn3{background:#3b82f6;color:#fff}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}table{width:100%;border-collapse:collapse;background:#fff;color:#111;border-radius:10px;overflow:hidden;font-size:13px}th,td{padding:8px;border-bottom:1px solid #ddd;text-align:left}th{background:#020617;color:#fff}.small{font-size:12px;color:#94a3b8}.badge{background:#22c55e;color:#fff;padding:3px 8px;border-radius:20px;font-size:11px}.warn{background:#f59e0b;color:#000;padding:10px;border-radius:10px;margin-top:10px;font-size:13px}.flex{display:flex;gap:8px}.flex button{flex:1}@media(max-width:600px){.row{grid-template-columns:1fr}}.no-print{}@media print{header,nav,.no-print{display:none!important}body{background:#fff;color:#000}.card{background:#fff;color:#000;border:1px solid #000}}</style></head>
+<body>
+<header><b>CASHIER <span>SYSTEM</span></b><span id="leo"></span></header>
+<nav id="menu"></nav>
+<div class="wrap" id="app"></div>
+<script>
+// ===== DATA - INAHIFADHIWA KUDUMU =====
+let DB = JSON.parse(localStorage.getItem('cashier_db')||'{"income":[],"exp":[],"recon":[],"adjust":[],"voucher":[],"petty":[],"payroll":[],"receipt":[],"assets":[],"journals":[],"settings":{reminderDay:25}}');
+function save(){ localStorage.setItem('cashier_db', JSON.stringify(DB)); render(); }
+function fmt(n){ return Number(n||0).toLocaleString('en-US'); }
+function leo(){ return new Date().toISOString().slice(0,10); }
+document.getElementById('leo').textContent = leo();
+
+// ===== 8. PAYE TANZANIA - AUTOMATIC =====
+function calcPAYE(gross){
+  // 0-270k 0%, 270-520k 8%, 520-760k 20%, 760k-1M 25%, >1M 30%
+  let t = 0;
+  if(gross<=270000) return 0;
+  if(gross<=520000) t = (gross-270000)*0.08;
+  else if(gross<=760000) t = 250000*0.08 + (gross-520000)*0.20;
+  else if(gross<=1000000) t = 250000*0.08 + 240000*0.20 + (gross-760000)*0.25;
+  else t = 250000*0.08 + 240000*0.20 + 240000*0.25 + (gross-1000000)*0.30;
+  return Math.round(t);
+}
+// 9. NSSF 20% - 10% mfanyakazi + 10% mwajiri
+function calcNSSF(gross){ return {employee: Math.round(gross*0.10), employer: Math.round(gross*0.10)}; }
+// 10. HESLB 15% ya gross kwa walionufaika
+function calcHESLB(gross, anaLoan){ return anaLoan ? Math.round(gross*0.15) : 0; }
+
+// ===== MENU =====
+let MENU = [
+  ['dashboard','🏠 Dashboard'],['income','1. Income Posting'],['exp','2. Expenditure'],['recon','3. Reconciliation'],['adjust','4. Adjustment'],['voucher','5. Payment Voucher'],['petty','6. Petty Cash'],['payroll','7. Payroll + PAYE/NSSF/HESLB'],['receipt','11. Receipt'],['assets','12. Asset + Depreciation'],['journals','17. Journal & Ledger'],['reports','15. Financial Statements'],['export','14. Export / Print']
+];
+let cur = 'dashboard';
+function setCur(m){ cur=m; render(); }
+document.getElementById('menu').innerHTML = MENU.map(function(m){ return '<button onclick="setCur(\''+m[0]+'\')" class="'+(cur===m[0]?'active':'')+'">'+m[1]+'</button>'; }).join('');
+
+function table(headers, rows){
+  if(!rows.length) return '<p class="small">Hakuna taarifa bado.</p>';
+  return '<div style="overflow-x:auto"><table><tr>'+headers.map(function(h){return '<th>'+h+'</th>'}).join('')+'</tr>'+rows.map(function(r){return '<tr>'+r.map(function(c){return '<td>'+c+'</td>'}).join('')+'</tr>';}).join('')+'</table></div>';
+}
+function exportCSV(name, headers, rows){
+  let csv = headers.join(',')+'\n'+rows.map(function(r){return r.join(',')}).join('\n');
+  let a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download=name+'.csv'; a.click();
+}
+function exportWord(name){
+  let html = '<html><body>'+document.getElementById('app').innerHTML+'</body></html>';
+  let a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([html],{type:'application/msword'})); a.download=name+'.doc'; a.click();
+}
+
+// ===== RENDER =====
+function render(){
+  document.getElementById('menu').innerHTML = MENU.map(function(m){ return '<button onclick="setCur(\''+m[0]+'\')" class="'+(cur===m[0]?'active':'')+'">'+m[1]+'</button>'; }).join('');
+  let el = document.getElementById('app');
+  let totalInc = DB.income.reduce(function(s,x){return s+Number(x.kiasi||0)},0);
+  let totalExp = DB.exp.reduce(function(s,x){return s+Number(x.kiasi||0)},0);
+  let totalPetty = DB.petty.reduce(function(s,x){return s+Number(x.kiasi||0)},0);
+  let profit = totalInc - totalExp - totalPetty;
+
+  // Kumbusho la Payroll
+  let today = new Date(); let reminder = '';
+  if(today.getDate() >= (DB.settings.reminderDay||25)){
+    reminder = '<div class="warn">🔔 KUMBUSHO: Leo ni tarehe '+today.getDate()+'. Ni wakati wa kuandaa PAYROLL ya mwezi huu! Nenda kwenye Payroll, weka tarehe ya kukumbusha kama unataka kubadilisha.</div>';
+  }
+
+  if(cur==='dashboard'){
+    el.innerHTML = reminder + '<div class="card"><h2>🏠 Dashboard</h2><div class="row"><div class="card" style="background:#14532d">Income<br><b style="font-size:24px">'+fmt(totalInc)+' TZS</b></div><div class="card" style="background:#7f1d1d">Expenditure + Petty<br><b style="font-size:24px">'+fmt(totalExp+totalPetty)+' TZS</b></div></div><div class="card" style="background:#854d0e">Profit / Loss<br><b style="font-size:28px">'+fmt(profit)+' TZS</b></div><p class="small">Mfumo una: Income, Expenditure, Reconciliation, Adjustment, Voucher, Petty Cash, Payroll, PAYE, NSSF, HESLB, Receipt, Asset, Depreciation, Journals, Ledgers, Financial Statements, Export PDF/Excel/Word/Print.</p><label>Tarehe ya Kukumbusha Payroll kila mwezi (1-31)</label><input type="number" id="remDay" value="'+(DB.settings.reminderDay||25)+'"><button class="btn" onclick="saveReminder()">WEKA TAREHE YA KUKUMBUSHA</button></div>';
+  }
+  if(cur==='income'){
+    el.innerHTML = '<div class="card"><h2>1. Income Posting - Commission za Wakala / Bank</h2><p class="small">Kila mwisho wa mwezi, mhasibu ataomba Bank Statement na Certificate of Balance na kuzifile hapa.</p><div class="row"><div><label>Chanzo</label><select id="iChanzo"><option>Commission za Wakala</option><option>Bank Interest</option><option>Mauzo</option><option>Mingine</option></select></div><div><label>Kiasi TZS</label><input id="iKiasi" type="number" placeholder="500000"></div></div><label>Maelezo</label><input id="iMaelezo" placeholder="Commission ya mwezi wa Novemba"><label>Tarehe</label><input id="iTarehe" type="date" value="'+leo()+'"><div class="row"><div><label>📄 Bank Statement (File)</label><input id="iStatement" type="file"></div><div><label>📜 Certificate of Balance (File)</label><input id="iCert" type="file"></div></div><label><input type="checkbox" id="iFiled"> ✅ Nime-file Bank Statement na Certificate of Balance</label><button class="btn" onclick="addIncome()">POST INCOME</button></div><div class="card"><h3>Income Zilizopost</h3>'+table(['Tarehe','Chanzo','Maelezo','Kiasi','Filed?','Futa'], DB.income.map(function(x,i){return [x.tarehe,x.chanzo,x.maelezo,fmt(x.kiasi),x.filed?'✅ Filed':'❌ Bado','<button onclick="delArr(\'income\','+i+')">Futa</button>'];}))+'</div>';
+  }
+  if(cur==='exp'){
+    el.innerHTML = '<div class="card"><h2>2. Expenditure Control</h2><label>Aina ya Matumizi</label><select id="eAina"><option>Ofisi</option><option>Umeme / Maji</option><option>Usafiri</option><option>Mishahara</option><option>Kodi</option><option>Mingine</option></select><label>Kiasi</label><input id="eKiasi" type="number"><label>Maelezo / Muuzaji</label><input id="eMaelezo"><label>Tarehe</label><input id="eTarehe" type="date" value="'+leo()+'"><button class="btn" onclick="addExp()">POST EXPENDITURE</button></div><div class="card">'+table(['Tarehe','Aina','Maelezo','Kiasi','Futa'], DB.exp.map(function(x,i){return [x.tarehe,x.aina,x.maelezo,fmt(x.kiasi),'<button onclick="delArr(\'exp\','+i+')">Futa</button>'];}))+'</div>';
+  }
+  if(cur==='recon'){
+    el.innerHTML = '<div class="card"><h2>3. Reconciliation - Kulinganisha Kitabu na Bank</h2><div class="row"><div><label>Balance Kwenye Kitabu (Book)</label><input id="rBook" type="number"></div><div><label>Balance Kwenye Bank Statement</label><input id="rBank" type="number"></div></div><label>Tofauti / Maelezo (Cheque ambazo hazija-clear, n.k)</label><textarea id="rMaelezo"></textarea><button class="btn" onclick="addRecon()">FANYA RECONCILIATION</button></div><div class="card">'+table(['Tarehe','Book','Bank','Tofauti','Maelezo','Status','Futa'], DB.recon.map(function(x,i){return [x.tarehe,fmt(x.book),fmt(x.bank),fmt(x.diff),x.maelezo, Number(x.diff)===0?'✅ Imelingana':'⚠️ Tofauti','<button onclick="delArr(\'recon\','+i+')">Futa</button>'];}))+'</div>';
+  }
+  if(cur==='adjust'){
+    el.innerHTML = '<div class="card"><h2>4. Adjustment - Marekebisho</h2><label>Akaunti Iliyokosewa</label><input id="aAkaunti" placeholder="Mf: Umeme"><label>Kiasi cha Kurekebisha</label><input id="aKiasi" type="number"><label>Sababu ya Marekebisho</label><textarea id="aSababu"></textarea><button class="btn" onclick="addAdjust()">POST ADJUSTMENT</button></div><div class="card">'+table(['Tarehe','Akaunti','Kiasi','Sababu','Futa'], DB.adjust.map(function(x,i){return [x.tarehe,x.akaunti,fmt(x.kiasi),x.sababu,'<button onclick="delArr(\'adjust\','+i+')">Futa</button>'];}))+'</div>';
+  }
+  if(cur==='voucher'){
+    let no = 'PV-'+String(DB.voucher.length+1).padStart(4,'0');
+    el.innerHTML = '<div class="card"><h2>5. Payment Voucher</h2><p>Voucher No: <b>'+no+'</b></p><label>Mlipwe Nani?</label><input id="vNani" placeholder="Jina la muuzaji / mfanyakazi"><label>Kiasi</label><input id="vKiasi" type="number"><label>Kwa Ajili ya Nini?</label><input id="vKwa"><label>Imetayarishwa na</label><input id="vNa" placeholder="Jina la Cashier"><label>Imepitishwa na</label><input id="vPiti" placeholder="Jina la Meneja"><button class="btn" onclick="addVoucher()">TENGENEZA VOUCHER + PRINT</button></div><div class="card">'+table(['Voucher','Mlipwe','Kwa Ajili','Kiasi','Imepitishwa','Print','Futa'], DB.voucher.map(function(x,i){return [x.no,x.nani,x.kwa,fmt(x.kiasi),x.piti,'<button onclick="printVoucher('+i+')">Print</button>','<button onclick="delArr(\'voucher\','+i+')">Futa</button>'];}))+'</div>';
+  }
+  if(cur==='petty'){
+    el.innerHTML = '<div class="card"><h2>6. Petty Cash</h2><label>Matumizi ya Petty Cash</label><input id="pMatumizi" placeholder="Mf: Chai, Stationery"><label>Kiasi</label><input id="pKiasi" type="number"><label>Aliyechukua</label><input id="pNani"><button class="btn" onclick="addPetty()">POST PETTY CASH</button></div><div class="card"><p>Jumla ya Petty Cash: <b>'+fmt(totalPetty)+' TZS</b></p>'+table(['Tarehe','Matumizi','Aliyechukua','Kiasi','Futa'], DB.petty.map(function(x,i){return [x.tarehe,x.matumizi,x.nani,fmt(x.kiasi),'<button onclick="delArr(\'petty\','+i+')">Futa</button>'];}))+'</div>';
+  }
+  if(cur==='payroll'){
+    el.innerHTML = reminder + '<div class="card"><h2>7/8/9/10. Payroll - PAYE + NSSF + HESLB AUTOMATIC</h2><label>Jina la Mfanyakazi</label><input id="payJina"><div class="row"><div><label>Mshahara Gross (TZS)</label><input id="payGross" type="number" placeholder="800000" oninput="hesabuPayroll()"></div><div><label>Ana Loan ya HESLB?</label><select id="payHeslb" onchange="hesabuPayroll()"><option value="0">Hapana</option><option value="1">Ndiyo - Ana Loan</option></select></div></div><div id="payCalc" class="card" style="background:#020617"></div><label>Mwezi</label><input id="payMwezi" type="month"><button class="btn" onclick="addPayroll()">HIFADHI PAYROLL</button></div><div class="card"><h3>Payroll ya Mwezi Huu</h3>'+table(['Mwezi','Jina','Gross','PAYE','NSSF (Mfanyakazi)','NSSF (Mwajiri)','HESLB','Net Pay','Futa'], DB.payroll.map(function(x,i){return [x.mwezi,x.jina,fmt(x.gross),fmt(x.paye),fmt(x.nssfEmp),fmt(x.nssfEmpr),fmt(x.heslb),fmt(x.net),'<button onclick="delArr(\'payroll\','+i+')">Futa</button>'];}))+'<div class="flex no-print"><button class="btn btn2" onclick="exportPayroll()">EXPORT PAYROLL EXCEL (CSV)</button><button class="btn btn3" onclick="window.print()">PRINT PAYROLL PDF</button></div></div>';
+    hesabuPayroll();
+  }
+  if(cur==='receipt'){
+    let no = 'R-'+String(DB.receipt.length+1).padStart(4,'0');
+    el.innerHTML = '<div class="card"><h2>11. Receipt Calculation</h2><p>Receipt No: <b>'+no+'</b></p><label>Amelipa Nani?</label><input id="rcNani"><label>Kiasi</label><input id="rcKiasi" type="number" oninput="hesabuReceipt()"><label>Malipo ya Nini?</label><input id="rcKwa"><div id="rcCalc"></div><button class="btn" onclick="addReceipt()">TENGENEZA RECEIPT + PRINT</button></div><div class="card">'+table(['Receipt','Nani','Kwa','Kiasi','Print','Futa'], DB.receipt.map(function(x,i){return [x.no,x.nani,x.kwa,fmt(x.kiasi),'<button onclick="printReceipt('+i+')">Print</button>','<button onclick="delArr(\'receipt\','+i+')">Futa</button>'];}))+'</div>';
+  }
+  if(cur==='assets'){
+    el.innerHTML = '<div class="card"><h2>12/13. Asset Posting + Depreciation AUTOMATIC</h2><label>Jina la Asset</label><input id="asJina" placeholder="Mf: Kompyuta, Gari, Friji"><div class="row"><div><label>Bei ya Kununua</label><input id="asBei" type="number"></div><div><label>Miaka ya Kuishi (Useful Life)</label><input id="asMiaka" type="number" value="5"></div></div><label>Tarehe ya Kununua</label><input id="asTarehe" type="date" value="'+leo()+'"><button class="btn" onclick="addAsset()">POST ASSET</button></div><div class="card"><h3>Assets na Depreciation (Straight Line)</h3>'+table(['Asset','Bei','Miaka','Dep. kwa Mwaka','Dep. kwa Mwezi','Thamani Sasa (NBV)','Futa'], DB.assets.map(function(x,i){ let depYear = Math.round(x.bei / x.miaka); let depMonth = Math.round(depYear/12); let nbv = Math.max(0, x.bei - depMonth*6); return [x.jina,fmt(x.bei),x.miaka,fmt(depYear),fmt(depMonth),fmt(nbv),'<button onclick="delArr(\'assets\','+i+')">Futa</button>']; }))+'</div>';
+  }
+  if(cur==='journals'){
+    el.innerHTML = '<div class="card"><h2>17. Journal & Ledger</h2><div class="row"><div><label>Debit Akaunti</label><input id="jDebit" placeholder="Mf: Cash"></div><div><label>Credit Akaunti</label><input id="jCredit" placeholder="Mf: Capital"></div></div><label>Kiasi</label><input id="jKiasi" type="number"><label>Maelezo (Narration)</label><textarea id="jMaelezo"></textarea><button class="btn" onclick="addJournal()">POST JOURNAL</button></div><div class="card"><h3>Journals</h3>'+table(['Tarehe','Debit','Credit','Kiasi','Maelezo','Futa'], DB.journals.map(function(x,i){return [x.tarehe,x.debit,x.credit,fmt(x.kiasi),x.maelezo,'<button onclick="delArr(\'journals\','+i+')">Futa</button>'];}))+'<h3 style="margin-top:16px">Ledger (Muhtasari kwa Akaunti)</h3>'+ledgerHTML()+'</div>';
+  }
+  if(cur==='reports'){
+    let totalAssets = DB.assets.reduce(function(s,x){return s+Number(x.bei||0)},0);
+    let totalDep = DB.assets.reduce(function(s,x){return s+Math.round(x.bei/x.miaka/12*6)},0);
+    let nbv = totalAssets - totalDep;
+    el.innerHTML = '<div class="card"><h2>15/16. Financial Statements - Bonyeza Kufungua na Kuhariri Kila Posting</h2><p class="small">Bonyeza namba yoyote ili ufungue posting yake na ku-edit / kufuta.</p><h3>PROFIT OR LOSS AND OTHER COMPREHENSIVE INCOME</h3><table><tr><th>Maelezo</th><th>Kiasi</th></tr><tr><td style="cursor:pointer;color:blue" onclick="setCur(\'income\')">Income (Bonyeza kufungua)</td><td>'+fmt(totalInc)+'</td></tr><tr><td style="cursor:pointer;color:blue" onclick="setCur(\'exp\')">Expenditure</td><td>('+fmt(totalExp)+')</td></tr><tr><td style="cursor:pointer;color:blue" onclick="setCur(\'petty\')">Petty Cash</td><td>('+fmt(totalPetty)+')</td></tr><tr><td><b>PROFIT / (LOSS)</b></td><td><b>'+fmt(profit)+'</b></td></tr></table><h3 style="margin-top:16px">STATEMENT OF FINANCIAL POSITION (BALANCE SHEET)</h3><table><tr><th>Maelezo</th><th>Kiasi</th></tr><tr><td>Assets (Cost)</td><td>'+fmt(totalAssets)+'</td></tr><tr><td>Less: Depreciation</td><td>('+fmt(totalDep)+')</td></tr><tr><td><b>Net Book Value ya Assets</b></td><td><b>'+fmt(nbv)+'</b></td></tr><tr><td>Cash / Bank (Income - Expenditure)</td><td>'+fmt(totalInc-totalExp)+'</td></tr><tr><td><b>JUMLA YA ASSETS</b></td><td><b>'+fmt(nbv + (totalInc-totalExp))+'</b></td></tr><tr><td>Capital + Profit</td><td>'+fmt(profit)+'</td></tr></table></div>';
+  }
+  if(cur==='export'){
+    el.innerHTML = '<div class="card"><h2>14. Export & Print - Chagua Unachotaka</h2><p class="small">PDF = Bonyeza PRINT, chagua Save as PDF. Excel = CSV. Word = .doc</p><div class="flex"><button class="btn btn2" onclick="exportAllCSV()">EXPORT ZOTE EXCEL (CSV)</button><button class="btn btn3" onclick="exportWord(\'cashier-report\')">EXPORT WORD (.doc)</button></div><button class="btn" onclick="window.print()">🖨️ PRINT / SAVE AS PDF</button><p class="small" style="margin-top:10px">Ili kuprint Voucher au Receipt moja, nenda kwenye sehemu yake na bonyeza Print.</p></div>';
+  }
+}
+function ledgerHTML(){
+  let map = {};
+  DB.journals.forEach(function(j){ map[j.debit]=(map[j.debit]||0)+Number(j.kiasi); map[j.credit]=(map[j.credit]||0)-Number(j.kiasi); });
+  let rows = Object.keys(map).map(function(k){ return [k, fmt(map[k])]; });
+  if(!rows.length) return '<p class="small">Hakuna ledger bado.</p>';
+  return table(['Akaunti','Balance'], rows);
+}
+function delArr(key,i){ if(confirm('Futa hii?')){ DB[key].splice(i,1); save(); } }
+function saveReminder(){ DB.settings.reminderDay = Number(document.getElementById('remDay').value||25); save(); alert('Tarehe ya kukumbusha imewekwa: kila tarehe '+DB.settings.reminderDay+' ya mwezi'); }
+function addIncome(){ let o={chanzo:document.getElementById('iChanzo').value,kiasi:document.getElementById('iKiasi').value,maelezo:document.getElementById('iMaelezo').value,tarehe:document.getElementById('iTarehe').value,filed:document.getElementById('iFiled').checked}; if(!o.kiasi) return alert('Weka kiasi'); DB.income.push(o); DB.journals.push({tarehe:o.tarehe,debit:'Cash / Bank',credit:'Income - '+o.chanzo,kiasi:o.kiasi,maelezo:o.maelezo}); save(); alert('Income imepost!'); }
+function addExp(){ let o={aina:document.getElementById('eAina').value,kiasi:document.getElementById('eKiasi').value,maelezo:document.getElementById('eMaelezo').value,tarehe:document.getElementById('eTarehe').value}; if(!o.kiasi) return alert('Weka kiasi'); DB.exp.push(o); DB.journals.push({tarehe:o.tarehe,debit:'Expenditure - '+o.aina,credit:'Cash / Bank',kiasi:o.kiasi,maelezo:o.maelezo}); save(); alert('Expenditure imepost!'); }
+function addRecon(){ let book=Number(document.getElementById('rBook').value||0); let bank=Number(document.getElementById('rBank').value||0); DB.recon.push({tarehe:leo(),book:book,bank:bank,diff:book-bank,maelezo:document.getElementById('rMaelezo').value}); save(); alert('Reconciliation imefanyika. Tofauti: '+fmt(book-bank)); }
+function addAdjust(){ let o={akaunti:document.getElementById('aAkaunti').value,kiasi:document.getElementById('aKiasi').value,sababu:document.getElementById('aSababu').value,tarehe:leo()}; if(!o.kiasi) return alert('Weka kiasi'); DB.adjust.push(o); DB.journals.push({tarehe:leo(),debit:'Adjustment - '+o.akaunti,credit:'Cash / Bank',kiasi:o.kiasi,maelezo:o.sababu}); save(); alert('Adjustment imepost!'); }
+function addVoucher(){ let no='PV-'+String(DB.voucher.length+1).padStart(4,'0'); let o={no:no,nani:document.getElementById('vNani').value,kiasi:document.getElementById('vKiasi').value,kwa:document.getElementById('vKwa').value,na:document.getElementById('vNa').value,piti:document.getElementById('vPiti').value,tarehe:leo()}; if(!o.kiasi) return alert('Weka kiasi'); DB.voucher.push(o); save(); printVoucher(DB.voucher.length-1); }
+function printVoucher(i){ let v=DB.voucher[i]; let w=window.open('','_blank'); w.document.write('<h2>PAYMENT VOUCHER - '+v.no+'</h2><p>Tarehe: '+v.tarehe+'</p><p>Mlipwe: '+v.nani+'</p><p>Kiasi: '+fmt(v.kiasi)+' TZS</p><p>Kwa ajili ya: '+v.kwa+'</p><p>Imetayarishwa na: '+v.na+'</p><p>Imepitishwa na: '+v.piti+'</p><br><br>__________________ &nbsp;&nbsp; __________________<br>Cashier &nbsp;&nbsp; Meneja'); w.print(); }
+function addPetty(){ let o={matumizi:document.getElementById('pMatumizi').value,kiasi:document.getElementById('pKiasi').value,nani:document.getElementById('pNani').value,tarehe:leo()}; if(!o.kiasi) return alert('Weka kiasi'); DB.petty.push(o); save(); alert('Petty Cash imepost!'); }
+function hesabuPayroll(){ let gross=Number(document.getElementById('payGross')?.value||0); let ana= document.getElementById('payHeslb')?.value==='1'; let paye=calcPAYE(gross); let nssf=calcNSSF(gross); let heslb=calcHESLB(gross,ana); let net=gross-paye-nssf.employee-heslb; let el=document.getElementById('payCalc'); if(el) el.innerHTML='<b>Hesabu Automatic:</b><br>Gross: '+fmt(gross)+'<br>PAYE (TRA): '+fmt(paye)+'<br>NSSF Mfanyakazi (10%): '+fmt(nssf.employee)+' | Mwajiri (10%): '+fmt(nssf.employer)+'<br>HESLB (15%): '+fmt(heslb)+'<br><b>NET PAY: '+fmt(net)+' TZS</b>'; return {paye:paye,nssf:nssf,heslb:heslb,net:net}; }
+function addPayroll(){ let gross=Number(document.getElementById('payGross').value||0); if(!gross) return alert('Weka Gross'); let c=hesabuPayroll(); let o={jina:document.getElementById('payJina').value,gross:gross,paye:c.paye,nssfEmp:c.nssf.employee,nssfEmpr:c.nssf.employer,heslb:c.heslb,net:c.net,mwezi:document.getElementById('payMwezi').value}; DB.payroll.push(o); save(); alert('Payroll imehifadhiwa! Net: '+fmt(c.net)); }
+function exportPayroll(){ let rows=DB.payroll.map(function(x){return [x.mwezi,x.jina,x.gross,x.paye,x.nssfEmp,x.nssfEmpr,x.heslb,x.net]}); exportCSV('payroll',['Mwezi','Jina','Gross','PAYE','NSSF Emp','NSSF Empr','HESLB','Net'],rows); }
+function hesabuReceipt(){ let k=Number(document.getElementById('rcKiasi')?.value||0); let el=document.getElementById('rcCalc'); if(el) el.innerHTML='Kiasi cha Receipt: <b>'+fmt(k)+' TZS</b><br>Maneno: TZS '+fmt(k)+' tu.'; }
+function addReceipt(){ let no='R-'+String(DB.receipt.length+1).padStart(4,'0'); let o={no:no,nani:document.getElementById('rcNani').value,kiasi:document.getElementById('rcKiasi').value,kwa:document.getElementById('rcKwa').value,tarehe:leo()}; if(!o.kiasi) return alert('Weka kiasi'); DB.receipt.push(o); save(); printReceipt(DB.receipt.length-1); }
+function printReceipt(i){ let r=DB.receipt[i]; let w=window.open('','_blank'); w.document.write('<h2>RECEIPT - '+r.no+'</h2><p>Tarehe: '+r.tarehe+'</p><p>Imepokelewa kutoka kwa: '+r.nani+'</p><p>Kiasi: '+fmt(r.kiasi)+' TZS</p><p>Malipo ya: '+r.kwa+'</p><br>__________________<br>Cashier'); w.print(); }
+function addAsset(){ let o={jina:document.getElementById('asJina').value,bei:Number(document.getElementById('asBei').value||0),miaka:Number(document.getElementById('asMiaka').value||5),tarehe:document.getElementById('asTarehe').value}; if(!o.bei) return alert('Weka bei'); DB.assets.push(o); save(); alert('Asset imepost! Depreciation itahesabiwa automatic.'); }
+function addJournal(){ let o={tarehe:leo(),debit:document.getElementById('jDebit').value,credit:document.getElementById('jCredit').value,kiasi:document.getElementById('jKiasi').value,maelezo:document.getElementById('jMaelezo').value}; if(!o.kiasi) return alert('Weka kiasi'); DB.journals.push(o); save(); alert('Journal imepost!'); }
+function exportAllCSV(){ let all=[]; DB.income.forEach(function(x){all.push(['Income',x.tarehe,x.chanzo,x.kiasi])}); DB.exp.forEach(function(x){all.push(['Expenditure',x.tarehe,x.aina,x.kiasi])}); DB.payroll.forEach(function(x){all.push(['Payroll',x.mwezi,x.jina,x.net])}); exportCSV('cashier-zote',['Aina','Tarehe','Maelezo','Kiasi'],all); }
+render();
+</script></body></html>
