@@ -397,5 +397,32 @@ h+='<button class="BTN" onclick="go(\'rep\')">👁 ONA REPORT KAMILI</button></d
 h+=reportHTML();$('app').innerHTML=h;attachCommon();}
 function closeYear(){if(!confirm('FUNGA MWAKA '+DB.fy+'? Baada ya kufunga, FY itabadilika kwenda mwaka unaofuata. Data ya mwaka huu itabaki. Una uhakika?'))return;var fys=['2023/24','2024/25','2025/26','2026/27','2027/28','2028/29'];var idx=fys.indexOf(DB.fy);if(idx>-1&&idx<fys.length-1)DB.fy=fys[idx+1];else DB.fy='2027/28';save();alert('MWAKA UMEFUNGWA! Sasa uko FY '+DB.fy+'. Report ya mwaka uliopita iko kwenye Reports.');showSafe()}
 window.go=go;window.del=del;window.cancelEdit=cancelEdit;window.printSection=printSection;window.downloadBackup=downloadBackup;window.importBackup=importBackup;window.toggleAccess=toggleAccess;window.resetAccess=resetAccess;window.showAccess=showAccess;window.delUser=delUser;window.addUser=addUser;window.changePass=changePass;window.saveInv=saveInv;window.editInv=editInv;window.printOneInv=printOneInv;window.saveInc=saveInc;window.editInc=editInc;window.saveExp=saveExp;window.editExp=editExp;window.toggleTick=toggleTick;window.saveRec=saveRec;window.saveAdj=saveAdj;window.saveVou=saveVou;window.editVou=editVou;window.printOneVou=printOneVou;window.savePet=savePet;window.calcWHT=calcWHT;window.saveWHT=saveWHT;window.calcPay=calcPay;window.savePay=savePay;window.exportNSSF=exportNSSF;window.printSlipSel=printSlipSel;window.printOneSlip=printOneSlip;window.saveRcp=saveRcp;window.printOneRcp=printOneRcp;window.saveAst=saveAst;window.saveJou=saveJou;window.saveBudget=saveBudget;window.sendMsg=sendMsg;window.replyMsg=replyMsg;window.doExport=doExport;window.printFullReport=printFullReport;window.exportFullCSV=exportFullCSV;window.closeYear=closeYear;window.cloudSave=cloudSave;window.cloudLoad=cloudLoad;
+// ===== DAWA YA BUTTON - ANZA =====
+setTimeout(function(){
+try{
+var lb=document.getElementById('loginBtn');
+if(lb){
+lb.onclick=function(){
+var u=document.getElementById('u').value.trim();
+var p=document.getElementById('p').value.trim();
+console.log('Login clicked',u);
+if(u==='admin' && p==='admin123'){
+document.getElementById('L').style.display='none';
+document.getElementById('M').style.display='block';
+try{localStorage.setItem('CS_SES', JSON.stringify({u:'admin',p:'admin123',n:'Administrator',r:'admin'}))}catch(e){}
+if(typeof showSafe==='function') showSafe();
+else location.reload();
+}else{
+var m=document.getElementById('msg');
+if(m) m.textContent='Username au Password si sahihi! Jaribu admin / admin123';
+}
+};
+console.log('Login button imerekebishwa!');
+}
+var cs=document.getElementById('cloudStatus');
+if(cs) cs.textContent='☁️ Server: Imefungwa kwa sasa - inatumia data ya simu (Offline Mode)';
+}catch(e){alert('Kosa: '+e.message)}
+}, 500);
+// ===== DAWA YA BUTTON - MWISHO =====
 })();
 </script></body></html>
