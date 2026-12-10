@@ -899,6 +899,11 @@ showSafe();
 }catch(e){var a=$('app');if(a)a.innerHTML='<div class="C" style="color:red">Hitilafu ya kuanza: '+esc(e.message)+'</div>'}
 }
 window.onload=init;
+<script>
+function INGIA_KWA_LAZIMA(){
+localStorage.setItem('FIN_SES','admin');
+alert('Umeingia kama admin! Bonyeza OK kisha refresh page.');
+location.reload();
+}
 </script>
-</body>
-</html>
+<button onclick="INGIA_KWA_LAZIMA()" style="position:fixed;bottom:10px;right:10px;z-index:9999;background:green;color:white;padding:15px;border-radius:10px;border:none;font-weight:bold;">INGIA KWA LAZIMA</button>
