@@ -8,7 +8,6 @@ input,select{width:100%;padding:10px;margin:5px 0;border:1px solid #ccc;border-r
 button{padding:11px 14px;border:none;border-radius:8px;font-weight:bold;cursor:pointer;margin:3px 2px}
 .G{background:#16a34a;color:#fff}.B{background:#2563eb;color:#fff}.R{background:#dc2626;color:#fff}.Y{background:#f59e0b;color:#000}.P{background:#7c3aed;color:#fff}.O{background:#ea580c;color:#fff}.T{background:#0e7490;color:#fff}.D{background:#111827;color:#fff}
 table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border:1px solid #ddd;padding:8px;text-align:left;font-size:14px}
-#menu{display:flex;flex-wrap:wrap;gap:5px}
 .comp{font-size:22px;font-weight:bold;text-align:center;color:#1e3a8a}
 .tag{text-align:center;color:#16a34a;font-weight:bold;font-size:13px}
 .doc{border:2px solid #1e3a8a;padding:15px;background:#fff}
@@ -16,6 +15,13 @@ table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border:1px solid
 .sig{margin-top:30px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.sig div{flex:1;min-width:120px;text-align:center;border-top:1px solid #000;padding-top:5px;font-size:12px}
 .notice{background:#fef9c3;border:2px solid #eab308;padding:12px;border-radius:8px;font-size:13px}
 .formula{color:#2563eb;font-size:12px}
+.topbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.card{background:#fff;border:2px solid #e5e7eb;border-radius:12px;padding:15px;text-align:center;cursor:pointer}
+.card:hover{border-color:#2563eb;background:#eff6ff}
+.card .ico{font-size:32px}
+.card .ttl{font-weight:bold;margin-top:5px}
+.card .sub{font-size:11px;color:#666}
 @media print{ body *{visibility:hidden} #printArea, #printArea *{visibility:visible} #printArea{position:absolute;left:0;top:0;width:100%} }
 </style></head>
 <body>
@@ -26,24 +32,23 @@ table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border:1px solid
 <button class="G" style="width:100%" onclick="ingia()">INGIA</button><p id="msg" style="color:red"></p><p style="font-size:12px">Demo: admin / 1234 - Andika kwa mikono</p>
 </div>
 <div id="main" style="display:none">
-<div class="C"><div style="display:flex;justify-content:space-between"><div><div class="comp" style="text-align:left">KBM ADMINN</div><div class="tag" style="text-align:left">TRUE AND FAIR VIEW • <span id="fyLabel">FY 2026/27</span> • <span id="fyDates"></span></div><p>Umeingia kama: <b id="who"></b></p></div><div style="font-size:40px">🏥</div></div>
-<div id="menu">
-<button class="B" onclick="show('home')">🏠 Home</button>
-<button class="P" onclick="show('bud')">📊 Budget</button>
-<button class="P" onclick="show('forecast')">🔮 Forecast Next FY</button>
-<button class="B" onclick="show('inc')">➕ Income</button>
-<button class="B" onclick="show('exp')">➖ Expenditure</button>
-<button class="Y" onclick="show('rcp')">🧾 Receipt</button>
-<button class="Y" onclick="show('inv')">🧾 Invoice</button>
-<button class="B" onclick="show('pay')">👥 Payroll</button>
-<button class="O" onclick="show('vou')">💸 PV</button>
-<button class="O" onclick="show('wht')">🧮 WHT</button>
-<button class="T" onclick="show('bank')">🏦 Bank Recon</button>
-<button class="T" onclick="show('ast')">📦 Asset</button>
-<button class="T" onclick="show('back')">💾 Backup</button>
-<button class="B" onclick="show('rep')">📊 Reports</button>
-<button class="D" onclick="show('close')">🔒 Funga Hesabu</button>
-<button class="R" onclick="toka()">🚪 Toka</button>
+<div class="C"><div class="topbar"><div><div class="comp" style="text-align:left">KBM ADMINN</div><div class="tag" style="text-align:left">TRUE AND FAIR VIEW • <span id="fyLabel">FY 2026/27</span> • <span id="fyDates"></span></div><p style="margin:2px">Umeingia kama: <b id="who"></b></p></div><div style="display:flex;gap:5px;align-items:center"><div style="font-size:32px">🏥</div><button class="B" onclick="downloadBackup()">💾 BACKUP</button><button class="R" onclick="toka()">🚪 LOG OUT</button></div></div></div>
+<div class="C"><b>📂 MENU KUU - Chagua sehemu unayotaka</b><div class="grid" style="margin-top:10px">
+<div class="card" onclick="show('home')"><div class="ico">🏠</div><div class="ttl">Home</div><div class="sub">Dashboard</div></div>
+<div class="card" onclick="show('bud')"><div class="ico">📊</div><div class="ttl">Budget</div><div class="sub">Type + Class</div></div>
+<div class="card" onclick="show('forecast')"><div class="ico">🔮</div><div class="ttl">Forecast</div><div class="sub">Next FY Assumption</div></div>
+<div class="card" onclick="show('inc')"><div class="ico">➕</div><div class="ttl">Income</div><div class="sub">Type + Class</div></div>
+<div class="card" onclick="show('exp')"><div class="ico">➖</div><div class="ttl">Expenditure</div><div class="sub">With / Without Budget</div></div>
+<div class="card" onclick="show('rcp')"><div class="ico">🧾</div><div class="ttl">Receipt</div><div class="sub">Inawiana na Income</div></div>
+<div class="card" onclick="show('inv')"><div class="ico">🧾</div><div class="ttl">Invoice</div><div class="sub">Kitaalamu</div></div>
+<div class="card" onclick="show('pay')"><div class="ico">👥</div><div class="ttl">Payroll</div><div class="sub">PAYE + Slip + NSSF</div></div>
+<div class="card" onclick="show('vou')"><div class="ico">💸</div><div class="ttl">Payment Voucher</div><div class="sub">Inawiana na Exp</div></div>
+<div class="card" onclick="show('wht')"><div class="ico">🧮</div><div class="ttl">WHT</div><div class="sub">2% / 5% / 10% / 15%</div></div>
+<div class="card" onclick="show('bank')"><div class="ico">🏦</div><div class="ttl">Bank Recon</div><div class="sub">Pande Mbili + Tick</div></div>
+<div class="card" onclick="show('ast')"><div class="ico">📦</div><div class="ttl">Asset</div><div class="sub">Depreciation</div></div>
+<div class="card" onclick="show('rep')"><div class="ico">📊</div><div class="ttl">Reports</div><div class="sub">P&L + Position</div></div>
+<div class="card" onclick="show('close')" style="border-color:#111827;background:#f9fafb"><div class="ico">🔒</div><div class="ttl">Funga Hesabu</div><div class="sub">Statements + Notice</div></div>
+<div class="card" onclick="show('back')" style="border-color:#0e7490"><div class="ico">💾</div><div class="ttl">Backup / Restore</div><div class="sub">Download / Rudisha</div></div>
 </div></div>
 <div id="app"></div><div id="printArea"></div>
 </div>
@@ -139,7 +144,7 @@ function printList(title,type){ var rows=''; if(type==='bud') rows=DB.bud.map(fu
 function printRcp(i){ var x=DB.rcp[i]; printDoc('<div class="doc"><div class="comp">KBM ADMINN</div><p class="tag">TRUE AND FAIR VIEW</p><h3>RECEIPT - '+x.no+'</h3><p>Tarehe: '+x.date+'</p><p>Imepokelewa kutoka kwa: <b>'+esc(x.to)+'</b></p><p>Kwa ajili ya: '+esc(x.incSrc)+'</p><p>Kiasi: <b>'+F(x.amt)+'</b></p><p>Njia: '+x.method+'</p>'+sigHTML('Mhasibu','Meneja','Mpokeaji')+'</div>'); }
 function printInv(i){ var x=DB.inv[i]; printDoc('<div class="doc"><div class="comp">KBM ADMINN</div><p class="tag">TRUE AND FAIR VIEW</p><h3>INVOICE - '+x.no+'</h3><p>Tarehe: '+x.date+' | Due: '+x.due+'</p><p>Bill To: <b>'+esc(x.to)+'</b></p><p>'+esc(x.desc)+'</p><table><tr><th>Qty</th><th>Bei</th><th>Subtotal</th><th>VAT</th><th>Jumla</th></tr><tr><td>'+x.qty+'</td><td>'+F(x.price)+'</td><td>'+F(x.sub)+'</td><td>'+F(x.vatAmt)+'</td><td><b>'+F(x.total)+'</b></td></tr></table><p>Hali: '+x.st+'</p>'+sigHTML('Mhasibu','Meneja','Mteja')+'</div>'); }
 function printVou(i){ var x=DB.vou[i]; printDoc('<div class="doc"><div class="comp">KBM ADMINN</div><p class="tag">TRUE AND FAIR VIEW</p><h3>PAYMENT VOUCHER - '+x.no+'</h3><p>Tarehe: '+x.date+'</p><p>Lipa kwa: <b>'+esc(x.payee)+'</b></p><p>Kwa ajili ya: '+esc(x.expPurp)+'</p><p>Kiasi: <b>'+F(x.amt)+'</b></p><p>Njia: '+x.method+'</p>'+sigHTML('Mhasibu','Meneja','Mpokeaji')+'</div>'); }
-function printSlip(i){ var x=DB.pay[i]; printDoc('<div class="doc"><div class="comp">KBM ADMINN</div><p class="tag">TRUE AND FAIR VIEW</p><h3>SALARY SLIP - '+x.date+'</h3><p>Jina: <b>'+esc(x.name)+'</b> | Nafasi: '+(x.position||'')+'</p><table><tr><td>Gross</td><td>'+F(x.gross)+'</td></tr><tr><td>Less: PAYE</td><td>('+F(x.paye)+')</td></tr><tr><td>Less: NSSF 10%</td><td>('+F(x.nssf)+')</td></tr><tr><td><b>Net</b></td><td><b>'+F(x.net)+'</b></td></tr></table>'+sigHTML('Mhasibu','Meneja','Mfanyakazi')+'</div>'); }
+function printSlip(i){ var x=DB.pay[i]; printDoc('<div class="doc"><div class="comp">KBM ADMINN</div><p class="tag">TRUE AND FAIR VIEW</p><h3>SALARY SLIP - '+x.date+'</h3><p>Jina: <b>'+esc(x.name)+'</b> | Nafasi: '+(x.position||'')+'</p><table><tr><td>Gross</td><td>'+F(x.gross)+'</td></tr><tr><td>Less: PAYE</td><td>('+F(x.paye)+')</td></tr><tr><td>Less: NSSF 10%</td><td>('+F(x.nssf)+'</td></tr><tr><td><b>Net</b></td><td><b>'+F(x.net)+'</b></td></tr></table>'+sigHTML('Mhasibu','Meneja','Mfanyakazi')+'</div>'); }
 function printRecon(){ var c=calc(); printDoc('<div class="doc"><div class="comp">KBM ADMINN</div><p class="tag">TRUE AND FAIR VIEW</p><h3>BANK RECONCILIATION - '+today()+' - FY '+DB.fy+'</h3><table><tr><td>System</td><td>'+F(c.sysBal)+'</td></tr><tr><td>Bank</td><td>'+F(c.bankBal)+'</td></tr><tr><td><b>Tofauti</b></td><td><b>'+F(c.bankDiff)+'</b></td></tr></table>'+sigHTML('Mhasibu','Meneja','Auditor')+'</div>'); }
 function printReport(){ var c=calc(); printDoc('<div class="doc"><div class="comp">KBM ADMINN</div><p class="tag">TRUE AND FAIR VIEW • FY '+DB.fy+' ('+DB.fyStart+' hadi '+DB.fyEnd+') • '+today()+'</p><h3>FULL FINANCIAL REPORT</h3><h4>P&L - Profit = '+F(c.ti)+' - '+F(c.te)+' - '+F(c.tp)+' - '+F(c.tdep)+' = '+F(c.profit)+'</h4><table><tr><td>Income</td><td>'+F(c.ti)+'</td></tr><tr><td>Expenditure</td><td>('+F(c.te)+')</td></tr><tr><td>Payroll</td><td>('+F(c.tp)+')</td></tr><tr><td>Depreciation</td><td>('+F(c.tdep)+')</td></tr><tr><td><b>Profit</b></td><td><b>'+F(c.profit)+'</b></td></tr></table><h4>Financial Position - Equity = '+F(c.assets)+' - '+F(c.liab)+' = '+F(c.equity)+'</h4><table><tr><td>Total Assets</td><td>'+F(c.assets)+'</td></tr><tr><td>Liabilities</td><td>'+F(c.liab)+'</td></tr><tr><td>Equity</td><td>'+F(c.equity)+'</td></tr></table><div class="notice"><b>NOTICE:</b> Sisi Mhasibu na Meneja wa KBM ADMINN tunathibitisha taarifa hizi za FY '+DB.fy+' ni sahihi na zinaonyesha TRUE AND FAIR VIEW. WHT: '+F(c.twht)+' | PAYE: '+F(c.tpaye)+' | NSSF: '+F(c.tnssf+c.tnssfEr)+' | Bank Diff: '+F(c.bankDiff)+'</div>'+sigHTML('Mhasibu','Meneja','Auditor')+'</div>'); }
 function printClosed(i){ var x=DB.closed[i]; printDoc('<div class="doc"><div class="comp">KBM ADMINN</div><p class="tag">TRUE AND FAIR VIEW</p><h3>CLOSED FY REPORT - FY '+x.fy+' ('+(x.fyStart||'')+' hadi '+(x.fyEnd||'')+') - Imefungwa: '+x.date+'</h3><table><tr><td>Income</td><td>'+F(x.ti)+'</td></tr><tr><td>Expenditure</td><td>'+F(x.te)+'</td></tr><tr><td>Profit</td><td><b>'+F(x.profit)+'</b></td></tr><tr><td>Assets</td><td>'+F(x.assets)+'</td></tr><tr><td>Liabilities</td><td>'+F(x.liab)+'</td></tr><tr><td>Equity</td><td><b>'+F(x.equity)+'</b></td></tr></table>'+sigHTML('Mhasibu','Meneja','Auditor')+'</div>'); }
