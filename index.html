@@ -2,7 +2,7 @@
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>KBM ADMINN - TRUE AND FAIR VIEW</title>
 <style>
-body{font-family:Arial;background:#eef2f7;margin:0;padding:10px}
+body{font-family:Arial;background:#eef2f7;margin:0;padding:0}
 .C{background:#fff;padding:15px;border-radius:10px;margin-bottom:10px;box-shadow:0 1px 4px #ccc}
 input,select{width:100%;padding:10px;margin:5px 0;border:1px solid #ccc;border-radius:8px;box-sizing:border-box}
 button{padding:11px 14px;border:none;border-radius:8px;font-weight:bold;cursor:pointer;margin:3px 2px}
@@ -15,13 +15,17 @@ table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border:1px solid
 .sig{margin-top:30px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.sig div{flex:1;min-width:120px;text-align:center;border-top:1px solid #000;padding-top:5px;font-size:12px}
 .notice{background:#fef9c3;border:2px solid #eab308;padding:12px;border-radius:8px;font-size:13px}
 .formula{color:#2563eb;font-size:12px}
-.topbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.card{background:#fff;border:2px solid #e5e7eb;border-radius:12px;padding:15px;text-align:center;cursor:pointer}
-.card:hover{border-color:#2563eb;background:#eff6ff}
-.card .ico{font-size:32px}
-.card .ttl{font-weight:bold;margin-top:5px}
-.card .sub{font-size:11px;color:#666}
+.topbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:12px 15px;background:#fff;box-shadow:0 1px 4px #ccc;position:sticky;top:0;z-index:10}
+.layout{display:flex;gap:10px;padding:10px;align-items:flex-start}
+.sidebar{width:230px;min-width:230px;background:#1e3a8a;border-radius:12px;padding:10px;position:sticky;top:70px}
+.sidebar h3{color:#fff;text-align:center;margin:5px 0 10px 0;font-size:14px}
+.sbtn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#fff;color:#111827;padding:11px 10px;border-radius:9px;margin-bottom:7px;font-size:14px;border:none;cursor:pointer}
+.sbtn:hover{background:#dbeafe}
+.sbtn.active{background:#facc15}
+.sbtn .ico{font-size:18px;width:24px;text-align:center}
+.sbtn .sub{font-size:10px;color:#666;display:block}
+.main{flex:1;min-width:0}
+@media(max-width:750px){ .layout{flex-direction:column} .sidebar{width:100%;min-width:0;position:static} .sbtn{width:48%;display:inline-flex} }
 @media print{ body *{visibility:hidden} #printArea, #printArea *{visibility:visible} #printArea{position:absolute;left:0;top:0;width:100%} }
 </style></head>
 <body>
@@ -32,25 +36,27 @@ table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border:1px solid
 <button class="G" style="width:100%" onclick="ingia()">INGIA</button><p id="msg" style="color:red"></p><p style="font-size:12px">Demo: admin / 1234 - Andika kwa mikono</p>
 </div>
 <div id="main" style="display:none">
-<div class="C"><div class="topbar"><div><div class="comp" style="text-align:left">KBM ADMINN</div><div class="tag" style="text-align:left">TRUE AND FAIR VIEW • <span id="fyLabel">FY 2026/27</span> • <span id="fyDates"></span></div><p style="margin:2px">Umeingia kama: <b id="who"></b></p></div><div style="display:flex;gap:5px;align-items:center"><div style="font-size:32px">🏥</div><button class="B" onclick="downloadBackup()">💾 BACKUP</button><button class="R" onclick="toka()">🚪 LOG OUT</button></div></div></div>
-<div class="C"><b>📂 MENU KUU - Chagua sehemu unayotaka</b><div class="grid" style="margin-top:10px">
-<div class="card" onclick="show('home')"><div class="ico">🏠</div><div class="ttl">Home</div><div class="sub">Dashboard</div></div>
-<div class="card" onclick="show('bud')"><div class="ico">📊</div><div class="ttl">Budget</div><div class="sub">Type + Class</div></div>
-<div class="card" onclick="show('forecast')"><div class="ico">🔮</div><div class="ttl">Forecast</div><div class="sub">Next FY Assumption</div></div>
-<div class="card" onclick="show('inc')"><div class="ico">➕</div><div class="ttl">Income</div><div class="sub">Type + Class</div></div>
-<div class="card" onclick="show('exp')"><div class="ico">➖</div><div class="ttl">Expenditure</div><div class="sub">With / Without Budget</div></div>
-<div class="card" onclick="show('rcp')"><div class="ico">🧾</div><div class="ttl">Receipt</div><div class="sub">Inawiana na Income</div></div>
-<div class="card" onclick="show('inv')"><div class="ico">🧾</div><div class="ttl">Invoice</div><div class="sub">Kitaalamu</div></div>
-<div class="card" onclick="show('pay')"><div class="ico">👥</div><div class="ttl">Payroll</div><div class="sub">PAYE + Slip + NSSF</div></div>
-<div class="card" onclick="show('vou')"><div class="ico">💸</div><div class="ttl">Payment Voucher</div><div class="sub">Inawiana na Exp</div></div>
-<div class="card" onclick="show('wht')"><div class="ico">🧮</div><div class="ttl">WHT</div><div class="sub">2% / 5% / 10% / 15%</div></div>
-<div class="card" onclick="show('bank')"><div class="ico">🏦</div><div class="ttl">Bank Recon</div><div class="sub">Pande Mbili + Tick</div></div>
-<div class="card" onclick="show('ast')"><div class="ico">📦</div><div class="ttl">Asset</div><div class="sub">Depreciation</div></div>
-<div class="card" onclick="show('rep')"><div class="ico">📊</div><div class="ttl">Reports</div><div class="sub">P&L + Position</div></div>
-<div class="card" onclick="show('close')" style="border-color:#111827;background:#f9fafb"><div class="ico">🔒</div><div class="ttl">Funga Hesabu</div><div class="sub">Statements + Notice</div></div>
-<div class="card" onclick="show('back')" style="border-color:#0e7490"><div class="ico">💾</div><div class="ttl">Backup / Restore</div><div class="sub">Download / Rudisha</div></div>
-</div></div>
-<div id="app"></div><div id="printArea"></div>
+<div class="topbar"><div><div class="comp" style="text-align:left">KBM ADMINN</div><div class="tag" style="text-align:left">TRUE AND FAIR VIEW • <span id="fyLabel">FY 2026/27</span> • <span id="fyDates"></span> • Umeingia kama: <b id="who"></b></div></div><div style="display:flex;gap:5px;align-items:center"><div style="font-size:28px">🏥</div><button class="B" onclick="downloadBackup()">💾 BACKUP</button><button class="R" onclick="toka()">🚪 LOG OUT</button></div></div>
+<div class="layout">
+<div class="sidebar"><h3>📂 MENU KUU</h3>
+<button class="sbtn" onclick="show('home')"><span class="ico">🏠</span><span>Home<small class="sub">Dashboard</small></span></button>
+<button class="sbtn" onclick="show('bud')"><span class="ico">📊</span><span>Budget<small class="sub">Type + Class</small></span></button>
+<button class="sbtn" onclick="show('forecast')"><span class="ico">🔮</span><span>Forecast<small class="sub">Next FY Assumption</small></span></button>
+<button class="sbtn" onclick="show('inc')"><span class="ico">➕</span><span>Income<small class="sub">Type + Class</small></span></button>
+<button class="sbtn" onclick="show('exp')"><span class="ico">➖</span><span>Expenditure<small class="sub">With / Without Budget</small></span></button>
+<button class="sbtn" onclick="show('rcp')"><span class="ico">🧾</span><span>Receipt<small class="sub">Inawiana na Income</small></span></button>
+<button class="sbtn" onclick="show('inv')"><span class="ico">🧾</span><span>Invoice<small class="sub">Kitaalamu</small></span></button>
+<button class="sbtn" onclick="show('pay')"><span class="ico">👥</span><span>Payroll<small class="sub">PAYE + Slip + NSSF</small></span></button>
+<button class="sbtn" onclick="show('vou')"><span class="ico">💸</span><span>Payment Voucher<small class="sub">Inawiana na Exp</small></span></button>
+<button class="sbtn" onclick="show('wht')"><span class="ico">🧮</span><span>WHT<small class="sub">2% / 5% / 10% / 15%</small></span></button>
+<button class="sbtn" onclick="show('bank')"><span class="ico">🏦</span><span>Bank Recon<small class="sub">Pande Mbili + Tick</small></span></button>
+<button class="sbtn" onclick="show('ast')"><span class="ico">📦</span><span>Asset<small class="sub">Depreciation</small></span></button>
+<button class="sbtn" onclick="show('rep')"><span class="ico">📊</span><span>Reports<small class="sub">P&L + Position</small></span></button>
+<button class="sbtn" onclick="show('close')" style="background:#facc15"><span class="ico">🔒</span><span>Funga Hesabu<small class="sub">Statements + Notice</small></span></button>
+<button class="sbtn" onclick="show('back')"><span class="ico">💾</span><span>Backup / Restore<small class="sub">Download / Rudisha</small></span></button>
+</div>
+<div class="main"><div id="app"></div><div id="printArea"></div></div>
+</div>
 </div>
 <script>
 var DB = JSON.parse(localStorage.getItem('MFUMO_FINAL') || '{"fy":"2026/27","fyStart":"2026-07-01","fyEnd":"2027-06-30","inc":[],"exp":[],"inv":[],"pay":[],"bud":[],"rcp":[],"vou":[],"wht":[],"bankStmt":[],"ast":[],"closed":[]}');
