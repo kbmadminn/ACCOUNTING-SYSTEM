@@ -112,6 +112,8 @@ if(!DB.bankAccounts) DB.bankAccounts = [];
 if(!DB.pvCounters) DB.pvCounters = {};
 if(!DB.smsLog) DB.smsLog = [];
 if(!DB.deadlines) DB.deadlines = [];
+if(!DB.petty) DB.petty = [];
+if(!DB.adjust) DB.adjust = [];
 if(!DB.chart){
 DB.chart = [];
 DB.chart.push({kind:'Expenditure', name:'Dawa'});
@@ -141,7 +143,10 @@ if(localStorage.getItem('SES2')) fungua();
 }
 function F(n){ return Number(n || 0).toLocaleString('en-US'); }
 function esc(s){ return String(s || '').replace(/</g, '&lt;'); }
-function today(){ return new Date().toISOString().slice(0, 10); }
+function today(){
+var d = new Date(), mm = String(d.getMonth() + 1).padStart(2, '0'), dd = String(d.getDate()).padStart(2, '0');
+return d.getFullYear() + '-' + mm + '-' + dd;
+}
 function val(id){ var e = document.getElementById(id); return e ? e.value.trim() : ''; }
 function num(id){ return Number(val(id) || 0); }
 function tbl(h, rows){
@@ -191,6 +196,13 @@ var profit = ti - te - tp - tdep;
 var assets = tast - tdep + ti - te - tp - twht;
 return { ti: ti, te: te, tp: tp, tpaye: tpaye, tnssf: tnssf, twht: twht, tdep: tdep, profit: profit, assets: assets };
 }
+function calcBank(bi){
+var si = 0, so = 0, sti = 0, sto = 0;
+DB.inc.forEach(function(x){ if(String(x.bankIdx) === String(bi) && x.viaBank) si += Number(x.amt); });
+DB.exp.forEach(function(x){ if(String(x.bankIdx) === String(bi) && x.viaBank) so += Number(x.amt); });
+DB.bankStmt.forEach(function(x){ if(String(x.bankIdx) === String(bi)){ if(x.type === 'IN') sti += Number(x.amt); else sto += Number(x.amt); } });
+return { sysBal: si - so, bankBal: sti - sto, diff: (si - so) - (sti - sto) };
+}
 function payeCalc(g){
 if(g <= 270000) return 0;
 if(g <= 520000) return Math.round((g - 270000) * 0.08);
@@ -198,7 +210,7 @@ if(g <= 760000) return Math.round(20000 + (g - 520000) * 0.20);
 if(g <= 1000000) return Math.round(68000 + (g - 760000) * 0.25);
 return Math.round(128000 + (g - 1000000) * 0.30);
 }
-function ingia(){
+ function ingia(){
 var u = val('u').toLowerCase(), p = val('p'), f = null;
 DB.users.forEach(function(x){ if(x.u.toLowerCase() === u && x.p === p) f = x; });
 if(f){ CUR = f; localStorage.setItem('SES2', f.u); fungua(); }
@@ -234,6 +246,16 @@ var h = '';
 all.forEach(function(m){
 h += '<button class="sbtn" onclick="show(\'' + m[0] + '\')">' + m[1] + ' ' + m[2] + '</button>';
 });
+h += '<div style="color:#facc15;font-size:12px;font-weight:bold;padding:8px 5px">ZINGINE MUHIMU</div>';
+h += '<button class="sbtn" onclick="show(\'search\')">🔍 Search - Tafuta Document</button>';
+h += '<button class="sbtn" onclick="show(\'adjust\')">4 Adjustment</button>';
+h += '<button class="sbtn" onclick="show(\'petty\')">6 Petty Cash (PC)</button>';
+h += '<button class="sbtn" onclick="show(\'whtpage\')">🧾 Withholding (WHT)</button>';
+h += '<button class="sbtn" onclick="show(\'nssfpage\')">🟢 NSSF Export - Kwa Portal</button>';
+h += '<button class="sbtn" onclick="show(\'slippage\')">🧾 Salary Slip za Watumishi</button>';
+h += '<button class="sbtn" onclick="show(\'users\')">👥 Users</button>';
+h += '<button class="sbtn" onclick="show(\'forecast\')">🔮 Forecast</button>';
+h += '<button class="sbtn" onclick="show(\'changepass\')">🔐 Change Password</button>';
 document.getElementById('sideMenu').innerHTML = h;
 }
 var CLASSES = ['Class A - Utawala', 'Class B - Huduma', 'Class C - Miradi', 'Class D - Uendeshaji', 'Class E - Nyingine'];
@@ -269,6 +291,19 @@ h += '<label>Ujumbe</label><textarea id="smsMsg" rows="4" placeholder="Habari Ka
 h += '<button class="G" onclick="sendSMS()">📱 TUMA KWA SMS</button> <button class="B" style="background:#25D366" onclick="sendWhatsApp()">💚 WHATSAPP</button></div>';
 h += '<div class="C"><h4>SMS Zilizotumwa</h4>' + tbl(['Tarehe', 'Kwa', 'Njia', 'Ujumbe'], DB.smsLog.map(function(x){ return '<tr><td>' + x.date + '</td><td>' + esc(x.to) + '</td><td>' + x.via + '</td><td>' + esc(x.msg) + '</td></tr>'; })) + '</div>';
 }
+if(p === 'search'){
+h = '<div class="C"><h3>🔍 Search - Tafuta Document</h3><input id="searchTxt" placeholder="Andika neno - mf: Kamutwe, PV-CRDB, Dawa" oninput="doSearch()"><div id="searchResult"></div></div>';
+}
+if(p === 'users'){
+h = '<div class="C"><h3>👥 USERS</h3><input id="nuName" placeholder="Jina Kamili"><input id="nuUser" placeholder="Username"><input id="nuPass" placeholder="Password"><select id="nuRole"><option>Mhasibu</option><option>Cashier</option><option>Manager</option><option>Admin</option></select><button class="G" onclick="addUser()">➕ ONGEZA USER</button></div>';
+h += '<div class="C">' + tbl(['Jina', 'Username', 'Role', 'X'], DB.users.map(function(x, i){ return '<tr><td>' + esc(x.name) + '</td><td>' + esc(x.u) + '</td><td>' + x.role + '</td><td>' + (x.u === 'admin' ? '' : '<button class="R" onclick="delOne(\'users\',' + i + ',\'users\')">X</button>') + '</td></tr>'; })) + '</div>';
+}
+if(p === 'changepass'){
+h = '<div class="C"><h3>🔐 CHANGE PASSWORD</h3><label>Zamani</label><input id="cpOld" type="password"><label>Mpya</label><input id="cpNew" type="password"><label>Rudia</label><input id="cpNew2" type="password"><button class="G" onclick="doChangePass()">✅ BADILISHA</button></div>';
+}
+if(p === 'forecast'){
+h = '<div class="C"><h3>🔮 FORECAST</h3><div class="flex"><div><label>Income %</label><input type="number" id="fInc" value="10" oninput="calcForecast()"></div><div><label>Exp %</label><input type="number" id="fExp" value="8" oninput="calcForecast()"></div><div><label>Payroll %</label><input type="number" id="fPay" value="5" oninput="calcForecast()"></div></div><div id="forecastResult"></div><button class="G" onclick="applyForecastToBudget()">✅ WEKA KAMA BUDGET</button></div>';
+}
 if(p === 'bankacc'){
 var tab = window._bankTab || 'bank';
 h = '<div class="C"><h3>🏦 BANK & ACCOUNTS</h3><button class="B" onclick="setBankTab(\'bank\')">🏦 BANK</button> <button class="B" onclick="setBankTab(\'chart\')">📒 ACCOUNTS</button></div>';
@@ -282,9 +317,9 @@ h += '<div class="C">' + tbl(['Aina', 'Jina', 'X'], DB.chart.map(function(ch, i)
 }
 if(p === 'bud'){
 h = '<div class="C"><h3>📊 BUDGET</h3><select id="bType"><option>Income Budget</option><option>Expenditure Budget</option></select><select id="bCat">' + chartOpt('Expenditure') + '</select><input id="bAmt" type="number" placeholder="Kiasi"><button class="G" onclick="addBud()">WEKA BUDGET</button></div>';
-h += '<div class="C">' + tbl(['Type', 'Account', 'Kiasi', 'X'], DB.bud.map(function(x, i){ return '<tr><td>' + x.type + '</td><td>' + x.cat + '</td><td>' + F(x.amt) + '</td><td><button class="R" onclick="delOne(\'bud\',' + i + ',\'bud\')">X</button></td></tr>'; })) + '</div>';
+h += '<div class="C">' + tbl(['Type', 'Account', 'Kiasi', 'Matumizi', 'Salio', 'X'], DB.bud.map(function(x, i){ var u = 0; DB.exp.forEach(function(e){ if(e.budIdx == i) u += Number(e.amt); }); return '<tr><td>' + x.type + '</td><td>' + x.cat + '</td><td>' + F(x.amt) + '</td><td>' + F(u) + '</td><td>' + F(x.amt - u) + '</td><td><button class="R" onclick="delOne(\'bud\',' + i + ',\'bud\')">X</button></td></tr>'; })) + '</div>';
 }
- if(p === 'inc'){
+  if(p === 'inc'){
 h = '<div class="C"><h3>➕ INCOME</h3><label>1. Vyanzo vya Income</label><select id="iType">' + chartOpt('Income') + '</select>';
 h += '<label>Haipo? Ongeza hapa:</label><input id="newIncSrc" placeholder="Mf: Mauzo"><button class="B" onclick="addNewIncSrc()">➕ ONGEZA CHANZO</button>';
 h += '<label>2. Nani amekupa?</label><input id="i1" placeholder="Mf: Kamutwe gg"><label>3. Kiasi</label><input id="i2" type="number" placeholder="Kiasi"><button class="G" onclick="addInc()">WEKA INCOME</button></div>';
@@ -299,15 +334,35 @@ h = '<div class="C"><h3>🧾 RECEIPT</h3><select id="rcpInc">' + DB.inc.map(func
 h += '<div class="C">' + tbl(['No', 'Kwa', 'Kiasi', 'Print', 'SMS'], DB.rcp.map(function(x, i){ return '<tr><td>' + x.no + '</td><td>' + esc(x.to) + '</td><td>' + F(x.amt) + '</td><td><button class="B" onclick="printRcp(' + i + ')">🖨</button></td><td><button class="G" onclick="smsReceipt(' + i + ')">💬</button></td></tr>'; })) + '</div>';
 }
 if(p === 'inv'){
-h = '<div class="C"><h3>🧾 INVOICE</h3><label>1. Bill To - Jina la Mteja</label><input id="invTo" placeholder="Kamutwe gg"><label>2. Maelezo</label><input id="invDesc" placeholder="Mauzo"><label>3. Quantity</label><input id="invQty" type="number" value="1"><label>4. Bei ya Kitu Kimoja</label><input id="invPrice" type="number" placeholder="5000000"><label>5. VAT % - 0 kama huna VAT</label><input id="invVat" type="number" value="0"><label>6. Tarehe ya Kulipa</label><input id="invDue" type="date" value="' + today() + '"><button class="G" onclick="addInv()">TENGENEZA INVOICE</button></div>';
+h = '<div class="C"><h3>🧾 INVOICE + Uthibitisho</h3><label>1. Bill To - Jina la Mteja</label><input id="invTo" placeholder="Kamutwe gg"><label>2. Maelezo</label><input id="invDesc" placeholder="Mauzo"><label>3. Quantity</label><input id="invQty" type="number" value="1"><label>4. Bei ya Kitu Kimoja</label><input id="invPrice" type="number" placeholder="5000000"><label>5. VAT % - 0 kama huna VAT</label><input id="invVat" type="number" value="0"><label>6. Tarehe ya Kulipa</label><input id="invDue" type="date" value="' + today() + '"><button class="G" onclick="addInv()">TENGENEZA INVOICE</button></div>';
 h += '<div class="C">' + tbl(['No', 'Mteja', 'Jumla', 'Hali', 'Print', 'SMS'], DB.inv.map(function(x, i){ return '<tr><td>' + x.no + '</td><td>' + esc(x.to) + '</td><td>' + F(x.total) + '</td><td><button onclick="lipia(' + i + ')">' + x.st + '</button></td><td><button class="B" onclick="printInv(' + i + ')">🖨</button></td><td><button class="G" onclick="smsInvoice(' + i + ')">💬</button></td></tr>'; })) + '</div>';
-}  
-  if(p === 'pay'){
-h = '<div class="C"><h3>👥 PAYROLL</h3><input id="payFirst" placeholder="First"><input id="payMiddle" placeholder="Middle"><input id="payLast" placeholder="Last"><input id="payNssfNo" placeholder="NSSF No"><input id="payGross" type="number" placeholder="Gross"><button class="G" onclick="addPay()">WEKA</button></div>';
+}
+if(p === 'adjust'){
+h = '<div class="C"><h3>4 Adjustment</h3><input id="adjDesc" placeholder="Maelezo ya Adjustment"><input id="adjAmt" type="number" placeholder="Kiasi - weka - kama ni kupunguza"><select id="adjType"><option>Income</option><option>Expenditure</option></select><button class="G" onclick="addAdjust()">WEKA ADJUSTMENT</button></div>';
+h += '<div class="C">' + tbl(['Maelezo', 'Aina', 'Kiasi'], DB.adjust.map(function(x, i){ return '<tr><td>' + esc(x.desc) + '</td><td>' + x.type + '</td><td>' + F(x.amt) + '</td></tr>'; })) + '</div>';
+}
+if(p === 'petty'){
+h = '<div class="C"><h3>6 Petty Cash (PC)</h3><input id="pettyDesc" placeholder="Maelezo - mf: Chai"><input id="pettyAmt" type="number" placeholder="Kiasi"><button class="G" onclick="addPetty()">WEKA PETTY CASH</button></div>';
+h += '<div class="C">' + tbl(['Maelezo', 'Kiasi', 'X'], DB.petty.map(function(x, i){ return '<tr><td>' + esc(x.desc) + '</td><td>' + F(x.amt) + '</td><td><button class="R" onclick="delOne(\'petty\',' + i + ',\'petty\')">X</button></td></tr>'; })) + '</div>';
+}
+if(p === 'whtpage'){
+h = '<div class="C"><h3>🧾 Withholding (WHT) - Kutoka PV</h3><p>WHT unamkata Supplier unapomnunulia. Hapa ndio orodha yake yote.</p>';
+h += tbl(['Supplier', 'PV', 'Gross', 'WHT', 'Net'], DB.wht.map(function(x){ return '<tr><td>' + esc(x.supplier) + '</td><td>' + esc(x.pvNo || '') + '</td><td>' + F(x.gross) + '</td><td>' + F(x.whtAmt) + '</td><td>' + F(x.net) + '</td></tr>'; }));
+h += '<p>Jumla WHT: <b>' + F(c.twht) + '</b></p></div>';
+}
+if(p === 'nssfpage'){
+h = '<div class="C"><h3>🟢 NSSF Export - Kwa Portal</h3><p>Pakua CSV uende kuiweka kwenye Portal ya NSSF.</p><button class="G" onclick="exportNSSF()">⬇ PAKUA NSSF CSV</button><button class="B" onclick="downloadPayrollTemplate()">⬇ TEMPLATE</button></div>';
+h += '<div class="C">' + tbl(['Jina', 'NSSF No', 'Gross', 'NSSF'], DB.pay.map(function(x){ return '<tr><td>' + esc(fullName(x)) + '</td><td>' + esc(x.nssfNo || '') + '</td><td>' + F(x.gross) + '</td><td>' + F(x.nssf) + '</td></tr>'; })) + '</div>';
+}
+if(p === 'slippage'){
+h = '<div class="C"><h3>🧾 Salary Slip za Watumishi</h3>' + tbl(['Jina', 'Gross', 'Net', 'Slip'], DB.pay.map(function(x, i){ return '<tr><td>' + esc(fullName(x)) + '</td><td>' + F(x.gross) + '</td><td>' + F(x.net) + '</td><td><button class="B" onclick="printSlip(' + i + ')">🖨 SLIP</button></td></tr>'; })) + '</div>';
+}
+ if(p === 'pay'){
+h = '<div class="C"><h3>👥 7 Payroll - PAYE TRA</h3><input id="payFirst" placeholder="First"><input id="payMiddle" placeholder="Middle"><input id="payLast" placeholder="Last"><input id="payNssfNo" placeholder="NSSF No"><input id="payGross" type="number" placeholder="Gross"><button class="G" onclick="addPay()">WEKA</button></div>';
 h += '<div class="C">' + tbl(['Jina', 'Gross', 'PAYE', 'NSSF', 'Net', 'Slip'], DB.pay.map(function(x, i){ return '<tr><td>' + esc(fullName(x)) + '</td><td>' + F(x.gross) + '</td><td>' + F(x.paye) + '</td><td>' + F(x.nssf) + '</td><td>' + F(x.net) + '</td><td><button class="B" onclick="printSlip(' + i + ')">🖨</button></td></tr>'; })) + '</div>';
 }
 if(p === 'vou'){
-h = '<div class="C"><h3>💸 PV + WHT</h3><select id="pvBank">' + bankOpt() + '</select><div id="pvPreview">PV: -</div><select id="pvAccount">' + chartOpt('Expenditure') + '</select>';
+h = '<div class="C"><h3>💸 5 Voucher (PV) + WHT</h3><select id="pvBank">' + bankOpt() + '</select><div id="pvPreview">PV: -</div><select id="pvAccount">' + chartOpt('Expenditure') + '</select>';
 h += '<input id="pvPayee" placeholder="Supplier - Mfanyabiashara Mkubwa"><input id="pvDesc" placeholder="Maelezo"><input id="pvGross" type="number" placeholder="Gross" oninput="calcPvWht()">';
 h += '<select id="pvWhtQ" onchange="togglePvWht()"><option value="NO">HAPANA WHT</option><option value="YES">NDIO - Mkatie WHT</option></select>';
 h += '<div id="pvWhtDiv" style="display:none"><select id="pvWhtType">' + WHT_TYPES.map(function(t){ return '<option>' + t + '</option>'; }).join('') + '</select><input id="pvWhtPct" type="number" placeholder="5" oninput="calcPvWht()"><div id="pvWhtCalc"></div></div>';
@@ -316,30 +371,48 @@ h += '<div class="C">' + tbl(['PV', 'Supplier', 'Gross', 'WHT', 'Net', 'Print', 
 }
 if(p === 'bank'){
 var sb = window._selBank || 0;
-if(!DB.bankAccounts.length){
-h = '<div class="C"><p>Weka Bank kwanza</p><button class="B" onclick="show(\'bankacc\')">WEKA BANK</button></div>';
+var br = DB.bankAccounts.length ? calcBank(sb) : { sysBal: 0, bankBal: 0, diff: 0 };
+h = '<div class="C"><h3>🏦 3 Reconciliation - Bank Recon</h3>';
+h += '<p style="font-size:13px">Linganisha Bank Statement na Mfumo - Kushoto MFUMO, Kulia BANK STATEMENT.</p>';
+h += '<label>Chagua Bank</label><select id="bankSel" onchange="changeBankSel()">' + bankOpt() + '</select>';
+h += '<div style="background:#eff6ff;padding:8px;border-radius:8px"><label>Hauna Bank? Weka hapa hapa:</label><input id="baBank2" placeholder="Jina la Bank - CRDB"><input id="baShort2" placeholder="Kifupi - CRDB"><input id="baAcc2" placeholder="Acc No"><button class="G" onclick="addBankAcc2()">➕ WEKA BANK HAPA</button></div>';
+if(DB.bankAccounts.length){
+h += '<div class="flex"><div class="C"><b>⬅ MFUMO - System</b>' + tbl(['Maelezo', 'Kiasi'], DB.inc.filter(function(x){ return String(x.bankIdx) === String(sb) && x.viaBank; }).map(function(x){ return '<tr><td>IN: ' + esc(x.src) + '</td><td>+' + F(x.amt) + '</td></tr>'; }).concat(DB.exp.filter(function(x){ return String(x.bankIdx) === String(sb) && x.viaBank; }).map(function(x){ return '<tr><td>OUT: ' + esc(x.purp) + '</td><td>-' + F(x.amt) + '</td></tr>'; }))) + '<p>System: <b>' + F(br.sysBal) + '</b></p></div>';
+h += '<div class="C"><b>➡ BANK STATEMENT</b><br><input id="bkDesc" placeholder="Maelezo"><select id="bkType"><option value="IN">IN</option><option value="OUT">OUT</option></select><input id="bkAmt" type="number" placeholder="Kiasi"><button class="G" onclick="addBank()">WEKA BANK STATEMENT</button>' + tbl(['Maelezo', 'Kiasi', 'X'], DB.bankStmt.filter(function(x){ return String(x.bankIdx) === String(sb); }).map(function(x){ var gi = DB.bankStmt.indexOf(x); return '<tr><td>' + esc(x.desc) + '</td><td>' + (x.type === 'IN' ? '+' : '-') + F(x.amt) + '</td><td><button class="R" onclick="delOne(\'bankStmt\',' + gi + ',\'bank\')">X</button></td></tr>'; })) + '<p>Bank: <b>' + F(br.bankBal) + '</b></p></div></div>';
+h += '<div class="C" style="background:' + (br.diff === 0 ? '#dcfce7' : '#fef3c7') + '"><b>' + (br.diff === 0 ? '✅ IMELINGANA' : '⚠ TOFAUTI: ' + F(br.diff)) + '</b><br><button class="B" onclick="printRecon()">🖨 PRINT RECON</button></div>';
 } else {
-var br = calcBank(sb);
-h = '<div class="C"><h3>🏦 BANK RECON - ' + esc(DB.bankAccounts[sb].short) + '</h3><input id="bkDesc" placeholder="Maelezo"><select id="bkType"><option value="IN">IN</option><option value="OUT">OUT</option></select><input id="bkAmt" type="number" placeholder="Kiasi"><button class="G" onclick="addBank()">WEKA STATEMENT</button>';
-h += tbl(['Maelezo', 'Kiasi'], DB.bankStmt.map(function(x){ return '<tr><td>' + esc(x.desc) + '</td><td>' + F(x.amt) + '</td></tr>'; }));
-h += '<p>System vs Bank Diff: ' + F(br.diff) + '</p><button class="B" onclick="printRecon()">🖨 PRINT</button></div>';
+h += '<div class="C" style="background:#fef9c3">Weka Bank kwanza hapo juu, format itatokea yenyewe hapa chini.</div>';
 }
+h += '</div>';
 }
 if(p === 'ast'){
 h = '<div class="C"><h3>📦 ASSET</h3><input id="aName" placeholder="Jina"><input id="aCost" type="number" placeholder="Gharama"><input id="aYears" type="number" placeholder="Miaka"><button class="G" onclick="addAst()">WEKA</button></div>';
 h += '<div class="C">' + tbl(['Mali', 'Gharama', 'Dep'], DB.ast.map(function(x){ return '<tr><td>' + esc(x.name) + '</td><td>' + F(x.cost) + '</td><td>' + F(x.dep) + '</td></tr>'; })) + '</div>';
 }
+if(p === 'back'){
+h = '<div class="C"><h3>💾 Storage / Backup</h3><button class="G" onclick="downloadBackup()">⬇ PAKUA BACKUP</button><button class="B" onclick="exportCSV()">⬇ CSV</button><button class="G" onclick="loadFromCloud()">🔄 PAKIA KUTOKA SUPABASE</button><hr><input type="file" id="bkFile" accept=".json"><button class="O" style="background:#ea580c;color:#fff" onclick="restoreBackup()">♻ RUDISHA BACKUP</button></div>';
+}
 if(p === 'reportbuilder'){
 h = '<div class="C"><h3>📋 TENGEZA REPORT</h3><select id="rbKind"><option value="exp">Expenditure</option><option value="inc">Income - Mauzo, Mchango</option><option value="pl">P&L</option><option value="fp">Financial Position</option><option value="wht">WHT</option><option value="pay">Payroll</option><option value="pv">PV</option></select><input id="rbTitle" value="REPORT - FY ' + DB.fy + '"><button class="G" onclick="buildReport()">TENGENEZA</button></div><div id="rbResult"></div>';
 }
 if(p === 'close'){
-h = '<div class="C"><h3>🔒 FUNGA HESABU - FY ' + DB.fy + '</h3><p>Income ' + F(c.ti) + ' | Exp ' + F(c.te) + ' | Payroll ' + F(c.tp) + ' | Profit ' + F(c.profit) + '</p><input id="newFY" placeholder="FY Mpya - 2027/28"><button class="R" onclick="closeYear()">🔒 FUNGA & ANZA FY MPYA</button></div>';
+h = '<div class="C"><h3>🔒 Funga Mwaka / Draft - FY ' + DB.fy + '</h3><p>Income ' + F(c.ti) + ' | Exp ' + F(c.te) + ' | Payroll ' + F(c.tp) + ' | Profit ' + F(c.profit) + '</p>';
+h += '<div class="C"><b>Tick Statements 8:</b><br><label><input type="checkbox" id="chkPL"> 1. P&L</label><br><label><input type="checkbox" id="chkFP"> 2. FP</label><br><label><input type="checkbox" id="chkBank"> 3. Bank Recon</label><br><label><input type="checkbox" id="chkWHT"> 4. WHT</label><br><label><input type="checkbox" id="chkPay"> 5. Payroll</label><br><label><input type="checkbox" id="chkBud"> 6. Budget</label><br><label><input type="checkbox" id="chkAst"> 7. Asset</label><br><label><input type="checkbox" id="chkRcp"> 8. Receipt & PV</label></div>';
+h += '<input id="newFY" placeholder="FY Mpya - 2027/28"><button class="R" onclick="closeYear()">🔒 FUNGA & ANZA FY MPYA</button></div>';
 h += '<div class="C"><b>FY Zilizofungwa</b>' + tbl(['FY', 'Profit'], DB.closed.map(function(x){ return '<tr><td>' + x.fy + '</td><td>' + F(x.profit) + '</td></tr>'; })) + '</div>';
 }
 document.getElementById('app').innerHTML = h;
 if(p === 'vou'){ calcPvWht(); previewPvNo(); }
+if(p === 'forecast') calcForecast();
+if(p === 'search') doSearch();
 }
-  function setBankTab(t){ window._bankTab = t; show('bankacc'); }
+function setBankTab(t){ window._bankTab = t; show('bankacc'); }
+function changeBankSel(){ window._selBank = Number(val('bankSel')); show('bank'); }
+function addBankAcc2(){
+var b = val('baBank2'), sh = val('baShort2').toUpperCase(), a = val('baAcc2');
+if(!b || !sh || !a){ alert('Jaza Bank, Kifupi, Acc No'); return; }
+DB.bankAccounts.push({ bankName: b, short: sh, accNo: a }); save(); show('bank');
+}
 function togglePvWht(){ document.getElementById('pvWhtDiv').style.display = (val('pvWhtQ') === 'YES') ? 'block' : 'none'; calcPvWht(); }
 function calcPvWht(){
 var g = num('pvGross'), w = val('pvWhtQ') === 'YES' ? Math.round(g * num('pvWhtPct') / 100) : 0;
@@ -368,6 +441,29 @@ var n = val('newIncSrc');
 if(!n){ alert('Andika chanzo'); return; }
 DB.chart.push({ kind: 'Income', name: n, cls: 'Class B' }); save(); show('inc');
 }
+function addUser(){
+var nm = val('nuName'), u = val('nuUser').toLowerCase(), p = val('nuPass');
+if(!nm || !u || !p){ alert('Jaza zote'); return; }
+saveOne('users', { u: u, p: p, role: val('nuRole'), name: nm }, 'users');
+}
+function doChangePass(){
+var o = val('cpOld'), n = val('cpNew'), n2 = val('cpNew2');
+if(o !== CUR.p){ alert('Zamani sio sahihi'); return; }
+if(!n || n.length < 4){ alert('Mpya angalau 4'); return; }
+if(n !== n2){ alert('Hazilingani'); return; }
+CUR.p = n; save(); alert('Imebadilika!'); toka();
+}
+function calcForecast(){
+var c = calc(), gi = num('fInc') / 100, ge = num('fExp') / 100, gp = num('fPay') / 100;
+var nInc = c.ti * (1 + gi), nExp = c.te * (1 + ge), nPay = c.tp * (1 + gp), nP = nInc - nExp - nPay - c.tdep;
+var el = document.getElementById('forecastResult'); if(!el) return;
+el.innerHTML = '<div class="C"><h4>FORECAST NEXT FY</h4>' + tbl(['Maelezo', 'Sasa', 'Next'], [['Income', F(c.ti), F(nInc)], ['Exp', F(c.te), F(nExp)], ['Payroll', F(c.tp), F(nPay)], ['Profit', F(c.profit), F(nP)]].map(function(r){ return '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td><td>' + r[2] + '</td></tr>'; })) + '</div>';
+}
+function applyForecastToBudget(){
+var c = calc(), gi = num('fInc') / 100, ge = num('fExp') / 100;
+saveOne('bud', { type: 'Income Budget', cat: 'Forecast Income', amt: Math.round(c.ti * (1 + gi)) }, 'bud');
+DB.bud.push({ type: 'Expenditure Budget', cat: 'Forecast Exp', amt: Math.round(c.te * (1 + ge)) }); save(); show('bud');
+}
 function addBud(){ saveOne('bud', { type: val('bType'), cat: val('bCat'), amt: num('bAmt') }, 'bud'); }
 function addInc(){
 var a = val('i1'), b = num('i2');
@@ -375,6 +471,18 @@ if(!a || !b){ alert('Jaza zote'); return; }
 saveOne('inc', { type: val('iType'), src: a, amt: b }, 'inc');
 }
 function addExp(){ saveOne('exp', { type: val('eType'), purp: val('e1'), amt: num('e2') }, 'exp'); }
+function addAdjust(){ saveOne('adjust', { desc: val('adjDesc'), amt: num('adjAmt'), type: val('adjType') }, 'adjust'); }
+function addPetty(){ saveOne('petty', { desc: val('pettyDesc'), amt: num('pettyAmt') }, 'petty'); }
+function doSearch(){
+var q = (val('searchTxt') || '').toLowerCase(), el = document.getElementById('searchResult');
+if(!el) return; if(!q){ el.innerHTML = ''; return; }
+var res = [];
+DB.inc.forEach(function(x){ if((x.src || '').toLowerCase().includes(q)) res.push('Income: ' + x.src + ' - ' + F(x.amt)); });
+DB.exp.forEach(function(x){ if((x.purp || '').toLowerCase().includes(q)) res.push('Exp: ' + x.purp + ' - ' + F(x.amt)); });
+DB.inv.forEach(function(x){ if((x.to || '').toLowerCase().includes(q)) res.push('Invoice: ' + x.no + ' - ' + x.to + ' - ' + F(x.total)); });
+DB.vou.forEach(function(x){ if((x.payee || '').toLowerCase().includes(q)) res.push('PV: ' + x.no + ' - ' + x.payee + ' - ' + F(x.gross)); });
+el.innerHTML = '<div class="C">' + (res.length ? res.map(function(r){ return '<div>' + esc(r) + '</div>'; }).join('') : 'Hakuna matokeo') + '</div>';
+}
 function addRcp(){
 if(!DB.inc.length){ alert('Weka Income kwanza'); return; }
 var x = DB.inc[Number(val('rcpInc'))];
@@ -398,7 +506,7 @@ if(!DB.bankAccounts.length){ alert('Weka Bank kwanza'); show('bankacc'); return;
 var bi = Number(val('pvBank')), b = DB.bankAccounts[bi], cr = calcPvWht();
 var cnt = (DB.pvCounters[b.short] || 0) + 1; DB.pvCounters[b.short] = cnt;
 var pvNo = 'PV-' + b.short + '-' + String(cnt).padStart(3, '0');
-if(val('pvWhtQ') === 'YES') DB.wht.push({ supplier: val('pvPayee'), gross: cr.gross, whtAmt: cr.wht, pvNo: pvNo });
+if(val('pvWhtQ') === 'YES') DB.wht.push({ supplier: val('pvPayee'), gross: cr.gross, whtAmt: cr.wht, pvNo: pvNo, net: cr.net });
 DB.vou.push({ no: pvNo, payee: val('pvPayee'), gross: cr.gross, net: cr.net, whtAmt: cr.wht, bankIdx: bi });
 DB.exp.push({ type: val('pvAccount'), purp: val('pvDesc') + ' - ' + val('pvPayee') + ' (' + pvNo + ')', amt: cr.gross, fromPV: true });
 save(); show('vou'); alert('PV ' + pvNo + ' imepostwa!');
@@ -412,19 +520,27 @@ function downloadBackup(){
 var blob = new Blob([JSON.stringify(DB)], { type: 'application/json' });
 var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'BACKUP.json'; a.click();
 }
+function exportCSV(){
+var c = calc();
+var csv = 'Item,Amount\nIncome,' + c.ti + '\nExp,' + c.te + '\nPayroll,' + c.tp + '\nProfit,' + c.profit + '\n';
+var blob = new Blob([csv], { type: 'text/csv' });
+var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'REPORT.csv'; a.click();
+}
+function restoreBackup(){
+var f = document.getElementById('bkFile').files[0];
+if(!f){ alert('Chagua faili'); return; }
+var r = new FileReader();
+r.onload = function(e){ try{ DB = JSON.parse(e.target.result); save(); alert('Imerudishwa!'); location.reload(); }catch(err){ alert('Faili sio sahihi'); } };
+r.readAsText(f);
+}
 function closeYear(){
-var c = calc(), nf = val('newFY');
-if(!nf){ alert('Andika FY Mpya'); return; }
-DB.closed.push({ fy: DB.fy, profit: c.profit });
+var ids = ['chkPL', 'chkFP', 'chkBank', 'chkWHT', 'chkPay', 'chkBud', 'chkAst', 'chkRcp'], miss = [];
+ids.forEach(function(id){ var el = document.getElementById(id); if(!el || !el.checked) miss.push(id); });
+if(miss.length){ alert('Tick Statements 8 kwanza! Zimebaki: ' + miss.length); return; }
+var nf = val('newFY'); if(!nf){ alert('Andika FY Mpya'); return; }
+var c = calc(); DB.closed.push({ fy: DB.fy, profit: c.profit });
 DB.fy = nf; DB.inc = []; DB.exp = []; DB.inv = []; DB.pay = []; DB.bud = []; DB.rcp = []; DB.vou = []; DB.wht = []; DB.bankStmt = [];
 save(); alert('FY IMEFUNGWA!'); location.reload();
-}
-function calcBank(bi){
-var si = 0, so = 0, sti = 0, sto = 0;
-DB.inc.forEach(function(x){ if(String(x.bankIdx) === String(bi)) si += Number(x.amt); });
-DB.exp.forEach(function(x){ if(String(x.bankIdx) === String(bi)) so += Number(x.amt); });
-DB.bankStmt.forEach(function(x){ if(x.type === 'IN') sti += Number(x.amt); else sto += Number(x.amt); });
-return { sysBal: si - so, bankBal: sti - sto, diff: (si - so) - (sti - sto) };
 }
 function getDeadlines(){
 if(!DB.deadlines || !DB.deadlines.length){
@@ -439,12 +555,13 @@ DB.deadlines = [
 { name: 'Budget / Turnover', day: 30, note: 'Bodi / TRA', amt: 0 }
 ];
 }
-var now = new Date();
+var now = new Date(); now.setHours(0, 0, 0, 0);
 return DB.deadlines.map(function(d){
-var due = new Date(now.getFullYear(), now.getMonth(), d.day);
-if(due < now && now.getDate() > d.day) due = new Date(now.getFullYear(), now.getMonth() + 1, d.day);
-var diff = Math.ceil((due - now) / (1000 * 60 * 60 * 24));
-return { name: d.name, note: d.note, amt: d.amt || 0, due: due.toISOString().slice(0, 10), days: diff };
+var due = new Date(now.getFullYear(), now.getMonth(), d.day); due.setHours(0, 0, 0, 0);
+if(due < now){ due = new Date(now.getFullYear(), now.getMonth() + 1, d.day); due.setHours(0, 0, 0, 0); }
+var diff = Math.round((due - now) / (1000 * 60 * 60 * 24));
+var mm = String(due.getMonth() + 1).padStart(2, '0'), dd = String(due.getDate()).padStart(2, '0');
+return { name: d.name, note: d.note, amt: d.amt || 0, due: due.getFullYear() + '-' + mm + '-' + dd, days: diff };
 });
 }
 function updateBell(){
@@ -496,6 +613,17 @@ function smsDeadline(i){
 var d = getDeadlines()[i]; show('sms');
 setTimeout(function(){ document.getElementById('smsMsg').value = 'Kumbusho: ' + d.name + ' ya ' + F(d.amt) + ' inatakiwa kulipwa kabla ya ' + d.due + ' (' + d.days + ' siku).'; }, 300);
 }
+function exportNSSF(){
+var csv = 'S/N,NSSF Number,First Name,Middle Name,Last Name,Gross,NSSF Employee,NSSF Employer,Total NSSF,PAYE,Net\n';
+DB.pay.forEach(function(x, i){ csv += (i + 1) + ',' + (x.nssfNo || '') + ',' + (x.firstName || '') + ',' + (x.middleName || '') + ',' + (x.lastName || '') + ',' + x.gross + ',' + x.nssf + ',' + x.nssf + ',' + (x.nssf * 2) + ',' + x.paye + ',' + x.net + '\n'; });
+var blob = new Blob([csv], { type: 'text/csv' });
+var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'NSSF-REPORT.csv'; a.click();
+}
+function downloadPayrollTemplate(){
+var csv = 'FirstName,MiddleName,LastName,NSSFNo,Gross,Position\nJuma,Mwalimu,Kabume,12345678,850000,Mhasibu\n';
+var blob = new Blob([csv], { type: 'text/csv' });
+var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'PAYROLL-TEMPLATE.csv'; a.click();
+}
 function printRcp(i){
 var x = DB.rcp[i];
 printDoc('<div class="doc"><h3>RECEIPT - ' + x.no + '</h3><p>Kwa: ' + esc(x.to) + '</p><p>Kiasi: ' + F(x.amt) + '</p>' + sigHTML() + '</div>');
@@ -532,4 +660,4 @@ function printBuiltReport(){ printDoc('<div class="doc">' + window._last + sigHT
 if(localStorage.getItem('SES2')) fungua();
 </script>
 </body>
-</html>
+</html>  
