@@ -35,7 +35,7 @@ th, td { border: 1px solid #ddd; padding: 8px; font-size: 14px; text-align: left
 </style>
 </head>
 <body>
-<div id="loginBox" class="loginWrap">
+ <div id="loginBox" class="loginWrap">
 <div class="loginLeft">
 <h1>ACCOUNTING<br>MANAGEMENT<br>SYSTEM</h1>
 <p>TRUE AND FAIR VIEW • IFRS, Tanzania</p>
@@ -97,7 +97,7 @@ if(!r.ok) throw new Error('GET ' + r.status);
 var j = await r.json();
 return j[0] ? j[0].data : null;
 }
-var DB = JSON.parse(localStorage.getItem('MFUMO_V2') || '{}');
+ var DB = JSON.parse(localStorage.getItem('MFUMO_V2') || '{}');
 if(!DB.fy) DB.fy = '2026/27';
 if(!DB.inc) DB.inc = [];
 if(!DB.exp) DB.exp = [];
@@ -115,6 +115,8 @@ if(!DB.pvCounters) DB.pvCounters = {};
 if(!DB.smsLog) DB.smsLog = [];
 if(!DB.deadlines) DB.deadlines = [];
 if(!DB.petty) DB.petty = [];
+if(!DB.pettyTransfer) DB.pettyTransfer = [];
+if(!DB.pettySpend) DB.pettySpend = [];
 if(!DB.adjust) DB.adjust = [];
 if(!DB.chart){
 DB.chart = [];
@@ -141,7 +143,6 @@ try{
 var cl = await supaSelect();
 if(cl && cl.users){ DB = cl; localStorage.setItem('MFUMO_V2', JSON.stringify(DB)); }
 }catch(e){}
- loadFromCloud();
 if(localStorage.getItem('SES2')) fungua();
 }
 function F(n){ return Number(n || 0).toLocaleString('en-US'); }
@@ -191,13 +192,21 @@ s += (p.lastName || ''); return s;
 function calc(){
 var ti = 0, te = 0, tp = 0, tpaye = 0, tnssf = 0, twht = 0, tast = 0, tdep = 0;
 DB.inc.forEach(function(x){ ti += Number(x.amt); });
-DB.exp.forEach(function(x){ te += Number(x.amt); });
+DB.exp.forEach(function(x){ if(!x.fromPettyTransfer) te += Number(x.amt); });
 DB.pay.forEach(function(x){ tp += Number(x.gross); tpaye += Number(x.paye); tnssf += Number(x.nssf); });
 DB.wht.forEach(function(x){ twht += Number(x.whtAmt); });
 DB.ast.forEach(function(x){ tast += Number(x.cost); tdep += Number(x.dep); });
 var profit = ti - te - tp - tdep;
 var assets = tast - tdep + ti - te - tp - twht;
 return { ti: ti, te: te, tp: tp, tpaye: tpaye, tnssf: tnssf, twht: twht, tdep: tdep, profit: profit, assets: assets };
+}
+function calcPettyBalance(){
+var t = 0, s = 0;
+if(!DB.pettyTransfer) DB.pettyTransfer = [];
+if(!DB.pettySpend) DB.pettySpend = [];
+DB.pettyTransfer.forEach(function(x){ t += Number(x.amt); });
+DB.pettySpend.forEach(function(x){ s += Number(x.amt); });
+return t - s;
 }
 function calcBank(bi){
 var si = 0, so = 0, sti = 0, sto = 0;
@@ -213,7 +222,7 @@ if(g <= 760000) return Math.round(20000 + (g - 520000) * 0.20);
 if(g <= 1000000) return Math.round(68000 + (g - 760000) * 0.25);
 return Math.round(128000 + (g - 1000000) * 0.30);
 }
-function ingia(){
+ function ingia(){
 var u = val('u').toLowerCase(), p = val('p'), f = null;
 DB.users.forEach(function(x){ if(x.u.toLowerCase() === u && x.p === p) f = x; });
 if(f){ CUR = f; localStorage.setItem('SES2', f.u); fungua(); }
@@ -273,7 +282,7 @@ var h = '', c = calc();
 if(p === 'home'){
 h = '<div class="C"><h3>🏠 DASHBOARD - FY ' + DB.fy + '</h3><p>Karibu <b>' + esc(CUR.name) + '</b></p>';
 h += '<p>Income: <b>' + F(c.ti) + '</b> | Expenditure: <b>' + F(c.te) + '</b> | Payroll: <b>' + F(c.tp) + '</b> | Profit: <b>' + F(c.profit) + '</b></p>';
-h += '<p>WHT: <b>' + F(c.twht) + '</b> | PAYE: <b>' + F(c.tpaye) + '</b></p>';
+h += '<p>WHT: <b>' + F(c.twht) + '</b> | PAYE: <b>' + F(c.tpaye) + '</b> | Petty Cash Balance: <b>' + F(calcPettyBalance()) + '</b></p>';
 h += '<button class="B" onclick="show(\'bankacc\')">🏦 BANK</button> <button class="G" onclick="show(\'vou\')">💸 PV + WHT</button> ';
 h += '<button class="B" onclick="show(\'deadline\')" style="background:#facc15;color:#000">🔔 DEADLINE</button> <button class="G" onclick="show(\'sms\')">💬 SMS</button></div>';
 }
@@ -352,8 +361,20 @@ h = '<div class="C"><h3>4 Adjustment</h3><input id="adjDesc" placeholder="Maelez
 h += '<div class="C">' + tbl(['Maelezo', 'Aina', 'Kiasi'], DB.adjust.map(function(x, i){ return '<tr><td>' + esc(x.desc) + '</td><td>' + x.type + '</td><td>' + F(x.amt) + '</td></tr>'; })) + '</div>';
 }
 if(p === 'petty'){
-h = '<div class="C"><h3>6 Petty Cash (PC)</h3><input id="pettyDesc" placeholder="Maelezo - mf: Chai"><input id="pettyAmt" type="number" placeholder="Kiasi"><button class="G" onclick="addPetty()">WEKA PETTY CASH</button></div>';
-h += '<div class="C">' + tbl(['Maelezo', 'Kiasi', 'X'], DB.petty.map(function(x, i){ return '<tr><td>' + esc(x.desc) + '</td><td>' + F(x.amt) + '</td><td><button class="R" onclick="delOne(\'petty\',' + i + ',\'petty\')">X</button></td></tr>'; })) + '</div>';
+var bal = calcPettyBalance();
+var transfers = DB.pettyTransfer || [];
+var spends = DB.pettySpend || [];
+h = '<div class="C"><h3>6 Petty Cash (PC) - Ka-Party Kanakojitegemea</h3>';
+h += '<p>Balance ya Petty Cash Sasa: <b style="font-size:20px;color:#16a34a">' + F(bal) + '</b></p>';
+h += '<p style="font-size:13px">Hatua 1: Mhasibu analeta pesa kutoka Bank → PC. Hatua 2: Cashier anatumia balance kulipa small expense.</p></div>';
+h += '<div class="flex">';
+h += '<div class="C"><h4>1️⃣ MHASIBU - Pokea Hela Kutoka Bank</h4><label>Toka Bank Gani?</label><select id="pcBank">' + bankOpt() + '</select><input id="pcTransferAmt" type="number" placeholder="Kiasi - mf: 500000"><input id="pcTransferNote" placeholder="Maelezo - mf: Petty Cash ya Wiki"><button class="G" onclick="addPettyTransfer()">⬇ Pokea Kwenye Petty Cash</button>';
+h += tbl(['Tarehe', 'Kutoka Bank', 'Kiasi'], transfers.map(function(x){ return '<tr><td>' + x.date + '</td><td>' + esc(x.bank) + '</td><td>+' + F(x.amt) + '</td></tr>'; }));
+h += '</div>';
+h += '<div class="C"><h4>2️⃣ CASHIER - Tumia Balance Kulipa</h4><input id="pettyDesc" placeholder="Maelezo - mf: Chai, Kalamu"><input id="pettyAmt" type="number" placeholder="Kiasi"><input id="pettyTo" placeholder="Amelipwa Nani?"><button class="G" onclick="addPettySpend()">💸 LIPA KUTOKA PC</button><button class="B" onclick="printPetty()">🖨 PRINT PC REPORT</button>';
+h += tbl(['Tarehe', 'Maelezo', 'Kwa', 'Kiasi'], spends.map(function(x){ return '<tr><td>' + x.date + '</td><td>' + esc(x.desc) + '</td><td>' + esc(x.to) + '</td><td>-' + F(x.amt) + '</td></tr>'; }));
+h += '</div></div>';
+h += '<div class="C"><p><b>Balance = Transfer zote - Matumizi yote = ' + F(bal) + '</b></p><p style="font-size:12px">Kuepusha Double Entry: Transfer HAIHESABIWI kama Expenditure kwenye Report. Expenditure ya kweli ni ile Cashier anayolipa tu.</p></div>';
 }
 if(p === 'whtpage'){
 h = '<div class="C"><h3>🧾 Withholding (WHT) - Kutoka PV</h3><p>WHT unamkata Supplier unapomnunulia. Hapa ndio orodha yake yote.</p>';
@@ -367,7 +388,7 @@ h += '<div class="C">' + tbl(['Jina', 'NSSF No', 'Gross', 'NSSF'], DB.pay.map(fu
 if(p === 'slippage'){
 h = '<div class="C"><h3>🧾 Salary Slip za Watumishi</h3>' + tbl(['Jina', 'Gross', 'Net', 'Slip'], DB.pay.map(function(x, i){ return '<tr><td>' + esc(fullName(x)) + '</td><td>' + F(x.gross) + '</td><td>' + F(x.net) + '</td><td><button class="B" onclick="printSlip(' + i + ')">🖨 SLIP</button></td></tr>'; })) + '</div>';
 }
-if(p === 'pay'){
+ if(p === 'pay'){
 h = '<div class="C"><h3>👥 7 Payroll - PAYE TRA</h3><input id="payFirst" placeholder="First"><input id="payMiddle" placeholder="Middle"><input id="payLast" placeholder="Last"><input id="payNssfNo" placeholder="NSSF No"><input id="payGross" type="number" placeholder="Gross"><button class="G" onclick="addPay()">WEKA</button></div>';
 h += '<div class="C">' + tbl(['Jina', 'Gross', 'PAYE', 'NSSF', 'Net', 'Slip'], DB.pay.map(function(x, i){ return '<tr><td>' + esc(fullName(x)) + '</td><td>' + F(x.gross) + '</td><td>' + F(x.paye) + '</td><td>' + F(x.nssf) + '</td><td>' + F(x.net) + '</td><td><button class="B" onclick="printSlip(' + i + ')">🖨</button></td></tr>'; })) + '</div>';
 }
@@ -416,7 +437,7 @@ if(p === 'vou'){ calcPvWht(); previewPvNo(); }
 if(p === 'forecast') calcForecast();
 if(p === 'search') doSearch();
 }
-function setBankTab(t){ window._bankTab = t; show('bankacc'); }
+ function setBankTab(t){ window._bankTab = t; show('bankacc'); }
 function changeBankSel(){ window._selBank = Number(val('bankSel')); show('bank'); }
 function addBankAcc2(){
 var b = val('baBank2'), sh = val('baShort2').toUpperCase(), a = val('baAcc2');
@@ -467,7 +488,7 @@ function calcForecast(){
 var c = calc(), gi = num('fInc') / 100, ge = num('fExp') / 100, gp = num('fPay') / 100;
 var nInc = c.ti * (1 + gi), nExp = c.te * (1 + ge), nPay = c.tp * (1 + gp), nP = nInc - nExp - nPay - c.tdep;
 var el = document.getElementById('forecastResult'); if(!el) return;
-el.innerHTML = '<div class="C"><h4>FORECAST NEXT FY</h4>' + tbl(['Maelezo', 'Sasa', 'Next'], [['Income', F(c.ti), F(nInc)], ['Exp', F(c.te), F(nExp)], ['Payroll', F(c.tp), F(nPay)], ['Profit', F(c.profit), F(nP)]].map(function(r){ return '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td><td>' + r[2] + '</td></tr>'; })) + '</div>';
+el.innerHTML = '<div class="C"><h4>FORECAST NEXT FY</h4>' + tbl(['Maelezo', 'Sasa', 'Next'], [['Income', F(c.ti), F(nInc)], ['Exp', F(c.te), F(nExp)], ['Payroll', F(c.tp), F(nPay)], ['Profit', F(c.profit), F(nP)]].map(function(r){ return '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td><td>' + F(r[2]) + '</td></tr>'; })) + '</div>';
 }
 function applyForecastToBudget(){
 var c = calc(), gi = num('fInc') / 100, ge = num('fExp') / 100;
@@ -482,7 +503,33 @@ saveOne('inc', { type: val('iType'), src: a, amt: b }, 'inc');
 }
 function addExp(){ saveOne('exp', { type: val('eType'), purp: val('e1'), amt: num('e2') }, 'exp'); }
 function addAdjust(){ saveOne('adjust', { desc: val('adjDesc'), amt: num('adjAmt'), type: val('adjType') }, 'adjust'); }
-function addPetty(){ saveOne('petty', { desc: val('pettyDesc'), amt: num('pettyAmt') }, 'petty'); }
+function addPettyTransfer(){
+if(!DB.bankAccounts.length){ alert('Weka Bank kwanza'); show('bankacc'); return; }
+var bi = Number(val('pcBank')), b = DB.bankAccounts[bi], amt = num('pcTransferAmt');
+if(!amt){ alert('Weka Kiasi'); return; }
+if(!DB.pettyTransfer) DB.pettyTransfer = [];
+DB.pettyTransfer.push({ bank: b.short, bankIdx: bi, amt: amt, note: val('pcTransferNote'), date: today() });
+DB.exp.push({ type: 'Petty Cash Transfer', purp: 'Fund Transfer: ' + b.short + ' → Petty Cash - ' + val('pcTransferNote'), amt: amt, fromPettyTransfer: true, bankIdx: bi });
+save(); show('petty'); alert('Pesa ' + F(amt) + ' imepokelewa kwenye Petty Cash kutoka ' + b.short);
+}
+function addPettySpend(){
+var bal = calcPettyBalance(), amt = num('pettyAmt'), desc = val('pettyDesc');
+if(!desc || !amt){ alert('Weka Maelezo na Kiasi'); return; }
+if(amt > bal){ alert('Balance haitoshi! Balance ni ' + F(bal)); return; }
+if(!DB.pettySpend) DB.pettySpend = [];
+DB.pettySpend.push({ desc: desc, amt: amt, to: val('pettyTo'), date: today() });
+DB.exp.push({ type: 'Petty Cash Expense', purp: 'PC: ' + desc + ' - Kwa ' + val('pettyTo'), amt: amt, fromPettySpend: true });
+save(); show('petty');
+}
+function addPetty(){ addPettySpend(); }
+function printPetty(){
+var bal = calcPettyBalance();
+var html = '<div class="doc"><h3>PETTY CASH REPORT - FY ' + DB.fy + '</h3><p>Balance: ' + F(bal) + '</p>';
+html += '<h4>Transfer Kutoka Bank</h4>' + tbl(['Tarehe', 'Bank', 'Kiasi'], (DB.pettyTransfer || []).map(function(x){ return '<tr><td>' + x.date + '</td><td>' + esc(x.bank) + '</td><td>' + F(x.amt) + '</td></tr>'; }));
+html += '<h4>Matumizi ya Cashier</h4>' + tbl(['Tarehe', 'Maelezo', 'Kiasi'], (DB.pettySpend || []).map(function(x){ return '<tr><td>' + x.date + '</td><td>' + esc(x.desc) + '</td><td>' + F(x.amt) + '</td></tr>'; }));
+html += sigHTML() + '</div>';
+printDoc(html);
+}
 function doSearch(){
 var q = (val('searchTxt') || '').toLowerCase(), el = document.getElementById('searchResult');
 if(!el) return; if(!q){ el.innerHTML = ''; return; }
@@ -696,7 +743,8 @@ html += '<button class="B" onclick="printBuiltReport()">🖨 PRINT</button></div
 document.getElementById('rbResult').innerHTML = html; window._last = html;
 }
 function printBuiltReport(){ printDoc('<div class="doc">' + window._last + sigHTML() + '</div>'); }
+loadFromCloud();
 if(localStorage.getItem('SES2')) fungua();
 </script>
 </body>
-</html>  
+</html>
