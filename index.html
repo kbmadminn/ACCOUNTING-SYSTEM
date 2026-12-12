@@ -6,13 +6,7 @@
 <title>ACCOUNTING MANAGEMENT SYSTEM</title>
 <style>
 body { font-family: Arial; background-image: url('background.jpeg'); background-size: cover; background-position: center; background-attachment: fixed; background-repeat: no-repeat; background-color: #1e3a8a; margin: 0; padding: 0; }
-.C { background: rgba(255, 255, 255, 0.80); padding: 15px; border-radius: 10px; margin-bottom: 10px; box-shadow: 0 1px 4px #ccc; }
-.topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; padding: 12px 15px; background: rgba(255, 255, 255, 0.80); position: sticky; top: 0; z-index: 10; }
-.sidebar { width: 230px; min-width: 230px; background: rgba(30, 58, 138, 0.92); border-radius: 12px; padding: 10px; position: sticky; top: 70px; }
-.loginWrap { min-height: 100vh; display: flex; background-image: url('background.jpeg'); background-size: cover; background-position: center; background-repeat: no-repeat; background-color: #1e3a8a; }
-.loginLeft { flex: 1.2; color: #fff; padding: 40px 30px; display: flex; flex-direction: column; justify-content: center; background: rgba(30, 58, 138, 0.65); }
-.loginRight { flex: 1; background: rgba(255, 255, 255, 0.95); padding: 40px 30px; display: flex; flex-direction: column; justify-content: center; max-width: 520px; margin: 25px; border-radius: 16px; }
-  
+.C { background: rgba(255, 255, 255, 0.92); padding: 15px; border-radius: 10px; margin-bottom: 10px; box-shadow: 0 1px 4px #ccc; }
 input, select, textarea { width: 100%; padding: 10px; margin: 5px 0; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; }
 button { padding: 11px 14px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; margin: 3px 2px; }
 .G { background: #16a34a; color: #fff; } .B { background: #2563eb; color: #fff; } .R { background: #dc2626; color: #fff; } .Y { background: #f59e0b; color: #000; }
@@ -24,26 +18,24 @@ th, td { border: 1px solid #ddd; padding: 8px; font-size: 14px; text-align: left
 .flex { display: flex; gap: 10px; flex-wrap: wrap; } .flex > div { flex: 1; min-width: 260px; }
 .sig { margin-top: 30px; display: flex; justify-content: space-between; gap: 10px; }
 .sig div { flex: 1; text-align: center; border-top: 1px solid #000; padding-top: 5px; font-size: 12px; }
-.topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; padding: 12px 15px; background: #fff; position: sticky; top: 0; z-index: 10; }
+.topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; padding: 12px 15px; background: rgba(255, 255, 255, 0.92); position: sticky; top: 0; z-index: 10; }
 .layout { display: flex; gap: 10px; padding: 10px; }
-.sidebar { width: 230px; min-width: 230px; background: #1e3a8a; border-radius: 12px; padding: 10px; position: sticky; top: 70px; }
+.sidebar { width: 230px; min-width: 230px; background: rgba(30, 58, 138, 0.92); border-radius: 12px; padding: 10px; position: sticky; top: 70px; }
 .sidebar h3 { color: #fff; text-align: center; font-size: 14px; }
 .sbtn { display: flex; gap: 10px; width: 100%; text-align: left; background: #fff; padding: 11px 10px; border-radius: 9px; margin-bottom: 7px; border: none; cursor: pointer; }
 .main { flex: 1; min-width: 0; }
-.loginWrap { min-height: 100vh; display: flex; background: #1e3a8a; }
-.loginLeft { flex: 1.2; color: #fff; padding: 40px 30px; display: flex; flex-direction: column; justify-content: center; }
-.loginRight { flex: 1; background: #fff; padding: 40px 30px; display: flex; flex-direction: column; justify-content: center; max-width: 520px; margin: 25px; border-radius: 16px; }
+.loginWrap { min-height: 100vh; display: flex; background-image: url('background.jpeg'); background-size: cover; background-position: center; background-repeat: no-repeat; background-color: #1e3a8a; }
+.loginLeft { flex: 1.2; color: #fff; padding: 40px 30px; display: flex; flex-direction: column; justify-content: center; background: rgba(0, 0, 0, 0.35); }
+.loginRight { flex: 1; background: rgba(255, 255, 255, 0.95); padding: 40px 30px; display: flex; flex-direction: column; justify-content: center; max-width: 520px; margin: 25px; border-radius: 16px; }
 .loginBtn { background: #facc15; color: #000; width: 100%; padding: 13px; font-size: 16px; }
+#loginBox { background-image: url('background.jpeg') !important; background-size: cover !important; background-position: center !important; background-repeat: no-repeat !important; background-color: #1e3a8a !important; }
+#loginBox .loginLeft { background: rgba(0, 0, 0, 0.35) !important; }
 @media (max-width: 750px) { .layout { flex-direction: column; } .sidebar { width: 100%; position: static; } .loginWrap { flex-direction: column; } }
 @media print { body * { visibility: hidden; } #printArea, #printArea * { visibility: visible; } #printArea { position: absolute; left: 0; top: 0; width: 100%; } }
-  #loginBox { background-image: url('background.jpeg') !important; background-size: cover !important; background-position: center !important; background-repeat: no-repeat !important; background-color: #1e3a8a !important; }
-#loginBox .loginLeft { background: rgba(0,0,0,0.35) !important; }
-#loginBox .loginRight { background: rgba(255,255,255,0.95) !important; }
-body { background-image: url('background.jpeg') !important; background-size: cover !important; background-position: center !important; background-attachment: fixed !important; }
 </style>
 </head>
 <body>
-  <div id="loginBox" class="loginWrap">
+<div id="loginBox" class="loginWrap">
 <div class="loginLeft">
 <h1>ACCOUNTING<br>MANAGEMENT<br>SYSTEM</h1>
 <p>TRUE AND FAIR VIEW • IFRS, Tanzania</p>
@@ -105,7 +97,7 @@ if(!r.ok) throw new Error('GET ' + r.status);
 var j = await r.json();
 return j[0] ? j[0].data : null;
 }
-  var DB = JSON.parse(localStorage.getItem('MFUMO_V2') || '{}');
+var DB = JSON.parse(localStorage.getItem('MFUMO_V2') || '{}');
 if(!DB.fy) DB.fy = '2026/27';
 if(!DB.inc) DB.inc = [];
 if(!DB.exp) DB.exp = [];
@@ -220,7 +212,7 @@ if(g <= 760000) return Math.round(20000 + (g - 520000) * 0.20);
 if(g <= 1000000) return Math.round(68000 + (g - 760000) * 0.25);
 return Math.round(128000 + (g - 1000000) * 0.30);
 }
- function ingia(){
+function ingia(){
 var u = val('u').toLowerCase(), p = val('p'), f = null;
 DB.users.forEach(function(x){ if(x.u.toLowerCase() === u && x.p === p) f = x; });
 if(f){ CUR = f; localStorage.setItem('SES2', f.u); fungua(); }
@@ -286,13 +278,20 @@ h += '<button class="B" onclick="show(\'deadline\')" style="background:#facc15;c
 }
 if(p === 'deadline'){
 var dl = getDeadlines();
-h = '<div class="C"><h3>🔔 DEADLINE - ZINAZOTAKIWA KULIPWA</h3>';
-h += tbl(['Deadline', 'Mwisho', 'Siku', 'Hali', 'Kiasi', 'SMS'], dl.map(function(x, i){
+h = '<div class="C"><h3>🔔 DEADLINE - Mhasibu Anajaza Mwenyewe</h3>';
+h += '<p style="font-size:13px">Mhasibu weka Deadline zako hapa chini. Unaweza kuweka tarehe yoyote, kubadilisha, au kufuta.</p>';
+h += '<label>Jina la Deadline</label><input id="dlName" placeholder="Mf: PAYE, NSSF, Kodi ya Nyumba">';
+h += '<label>Tarehe ya Mwisho</label><input id="dlDue" type="date" value="' + today() + '">';
+h += '<label>Kiasi (kama unajua)</label><input id="dlAmt" type="number" placeholder="0">';
+h += '<label>Maelezo</label><input id="dlNote" placeholder="Mf: TRA, NSSF, Bodi">';
+h += '<button class="G" onclick="addDeadlineCustom()">➕ WEKA DEADLINE</button></div>';
+h += '<div class="C">';
+h += tbl(['Deadline', 'Mwisho', 'Siku', 'Hali', 'Kiasi', 'Badilisha', 'Futa'], dl.map(function(x){
 var bg = x.days < 0 ? '#fecaca' : (x.days <= 3 ? '#fef9c3' : '#dcfce7');
 var hali = x.days < 0 ? '🔴 IMECHELEWA' : (x.days <= 3 ? '🟡 INAKARIBIA' : '🟢 SAFI');
-return '<tr style="background:' + bg + '"><td><b>' + esc(x.name) + '</b><br><small>' + esc(x.note) + '</small></td><td>' + x.due + '</td><td><b>' + x.days + ' siku</b></td><td>' + hali + '</td><td>' + F(x.amt) + '</td><td><button class="G" onclick="smsDeadline(' + i + ')">💬 SMS</button></td></tr>';
+return '<tr style="background:' + bg + '"><td><b>' + esc(x.name) + '</b><br><small>' + esc(x.note) + '</small></td><td>' + x.due + '</td><td><b>' + x.days + ' siku</b></td><td>' + hali + '</td><td>' + F(x.amt) + '</td><td><button class="B" onclick="editDeadline(' + x.idx + ')">✏️</button></td><td><button class="R" onclick="delDeadline(' + x.idx + ')">X</button></td></tr>';
 }));
-h += '</div><div class="C"><h4>➕ Ongeza Deadline</h4><input id="dlName" placeholder="Mf: Kodi ya Nyumba"><input id="dlDay" type="number" placeholder="Siku - mf: 7"><input id="dlNote" placeholder="Maelezo"><button class="G" onclick="addDeadline()">WEKA</button></div>';
+h += '</div>';
 }
 if(p === 'sms'){
 h = '<div class="C"><h3>💬 SMS / UJUMBE</h3><label>Namba ya Simu</label><input id="smsTo" placeholder="0755123456">';
@@ -329,7 +328,7 @@ if(p === 'bud'){
 h = '<div class="C"><h3>📊 BUDGET</h3><select id="bType"><option>Income Budget</option><option>Expenditure Budget</option></select><select id="bCat">' + chartOpt('Expenditure') + '</select><input id="bAmt" type="number" placeholder="Kiasi"><button class="G" onclick="addBud()">WEKA BUDGET</button></div>';
 h += '<div class="C">' + tbl(['Type', 'Account', 'Kiasi', 'Matumizi', 'Salio', 'X'], DB.bud.map(function(x, i){ var u = 0; DB.exp.forEach(function(e){ if(e.budIdx == i) u += Number(e.amt); }); return '<tr><td>' + x.type + '</td><td>' + x.cat + '</td><td>' + F(x.amt) + '</td><td>' + F(u) + '</td><td>' + F(x.amt - u) + '</td><td><button class="R" onclick="delOne(\'bud\',' + i + ',\'bud\')">X</button></td></tr>'; })) + '</div>';
 }
-  if(p === 'inc'){
+ if(p === 'inc'){
 h = '<div class="C"><h3>➕ INCOME</h3><label>1. Vyanzo vya Income</label><select id="iType">' + chartOpt('Income') + '</select>';
 h += '<label>Haipo? Ongeza hapa:</label><input id="newIncSrc" placeholder="Mf: Mauzo"><button class="B" onclick="addNewIncSrc()">➕ ONGEZA CHANZO</button>';
 h += '<label>2. Nani amekupa?</label><input id="i1" placeholder="Mf: Kamutwe gg"><label>3. Kiasi</label><input id="i2" type="number" placeholder="Kiasi"><button class="G" onclick="addInc()">WEKA INCOME</button></div>';
@@ -367,7 +366,7 @@ h += '<div class="C">' + tbl(['Jina', 'NSSF No', 'Gross', 'NSSF'], DB.pay.map(fu
 if(p === 'slippage'){
 h = '<div class="C"><h3>🧾 Salary Slip za Watumishi</h3>' + tbl(['Jina', 'Gross', 'Net', 'Slip'], DB.pay.map(function(x, i){ return '<tr><td>' + esc(fullName(x)) + '</td><td>' + F(x.gross) + '</td><td>' + F(x.net) + '</td><td><button class="B" onclick="printSlip(' + i + ')">🖨 SLIP</button></td></tr>'; })) + '</div>';
 }
- if(p === 'pay'){
+if(p === 'pay'){
 h = '<div class="C"><h3>👥 7 Payroll - PAYE TRA</h3><input id="payFirst" placeholder="First"><input id="payMiddle" placeholder="Middle"><input id="payLast" placeholder="Last"><input id="payNssfNo" placeholder="NSSF No"><input id="payGross" type="number" placeholder="Gross"><button class="G" onclick="addPay()">WEKA</button></div>';
 h += '<div class="C">' + tbl(['Jina', 'Gross', 'PAYE', 'NSSF', 'Net', 'Slip'], DB.pay.map(function(x, i){ return '<tr><td>' + esc(fullName(x)) + '</td><td>' + F(x.gross) + '</td><td>' + F(x.paye) + '</td><td>' + F(x.nssf) + '</td><td>' + F(x.net) + '</td><td><button class="B" onclick="printSlip(' + i + ')">🖨</button></td></tr>'; })) + '</div>';
 }
@@ -554,24 +553,29 @@ save(); alert('FY IMEFUNGWA!'); location.reload();
 }
 function getDeadlines(){
 if(!DB.deadlines || !DB.deadlines.length){
+var now = new Date();
+var y = now.getFullYear(), m = now.getMonth();
+var last = new Date(y, m + 1, 0);
+var mm = String(last.getMonth() + 1).padStart(2, '0');
+var dd = String(last.getDate()).padStart(2, '0');
+var endMonth = last.getFullYear() + '-' + mm + '-' + dd;
 DB.deadlines = [
-{ name: 'PAYE + SDL', day: 7, note: 'TRA', amt: calc().tpaye },
-{ name: 'WHT', day: 7, note: 'TRA - Kutoka PV', amt: calc().twht },
-{ name: 'NSSF', day: 15, note: 'NSSF', amt: calc().tnssf * 2 },
-{ name: 'HESLB - Student Loan', day: 15, note: 'HESLB', amt: 0 },
-{ name: 'WCF', day: 15, note: 'WCF', amt: 0 },
-{ name: 'VAT', day: 20, note: 'TRA - Kama una VAT', amt: 0 },
-{ name: 'Bank Recon', day: 5, note: 'Ndani', amt: 0 },
-{ name: 'Budget / Turnover', day: 30, note: 'Bodi / TRA', amt: 0 }
+{ name: 'PAYE + SDL', due: '2027-01-07', note: 'TRA', amt: 0 },
+{ name: 'WHT', due: '2027-01-07', note: 'TRA - Kutoka PV', amt: 0 },
+{ name: 'NSSF', due: endMonth, note: 'NSSF - Mwisho wa Mwezi', amt: 0 },
+{ name: 'HESLB - Student Loan Board', due: endMonth, note: 'HESLB - Mwisho wa Mwezi', amt: 0 },
+{ name: 'WCF', due: endMonth, note: 'WCF - Mwisho wa Mwezi', amt: 0 },
+{ name: 'VAT', due: '2027-01-20', note: 'TRA', amt: 0 },
+{ name: 'Bank Recon', due: '2027-01-05', note: 'Ndani', amt: 0 },
+{ name: 'Budget / Turnover', due: '2027-09-30', note: 'Baada ya Kufunga - Akipita Mkaguzi', amt: 0 }
 ];
+save();
 }
-var now = new Date(); now.setHours(0, 0, 0, 0);
-return DB.deadlines.map(function(d){
-var due = new Date(now.getFullYear(), now.getMonth(), d.day); due.setHours(0, 0, 0, 0);
-if(due < now){ due = new Date(now.getFullYear(), now.getMonth() + 1, d.day); due.setHours(0, 0, 0, 0); }
-var diff = Math.round((due - now) / (1000 * 60 * 60 * 24));
-var mm = String(due.getMonth() + 1).padStart(2, '0'), dd = String(due.getDate()).padStart(2, '0');
-return { name: d.name, note: d.note, amt: d.amt || 0, due: due.getFullYear() + '-' + mm + '-' + dd, days: diff };
+var now2 = new Date(); now2.setHours(0,0,0,0);
+return DB.deadlines.map(function(d, idx){
+var due = new Date(d.due + 'T00:00:00'); due.setHours(0,0,0,0);
+var diff = Math.round((due - now2) / (1000 * 60 * 60 * 24));
+return { idx: idx, name: d.name, note: d.note, amt: d.amt || 0, due: d.due, days: diff };
 });
 }
 function updateBell(){
@@ -579,10 +583,34 @@ var dl = getDeadlines();
 var u = dl.filter(function(x){ return x.days <= 3; }).length;
 var b = document.getElementById('bellCount'); if(b) b.innerText = u;
 }
-function addDeadline(){
-if(!val('dlName') || !num('dlDay')){ alert('Jaza zote'); return; }
-DB.deadlines.push({ name: val('dlName'), day: num('dlDay'), note: val('dlNote'), amt: 0 }); save(); show('deadline');
+function addDeadlineCustom(){
+var n = val('dlName'), d = val('dlDue'), a = num('dlAmt'), nt = val('dlNote');
+if(!n || !d){ alert('Weka Jina na Tarehe'); return; }
+if(window._editDlIdx !== undefined && window._editDlIdx !== null){
+DB.deadlines[window._editDlIdx] = { name: n, due: d, note: nt, amt: a };
+window._editDlIdx = null;
+} else {
+DB.deadlines.push({ name: n, due: d, note: nt, amt: a });
 }
+save(); show('deadline'); alert('Deadline imewekwa!');
+}
+function delDeadline(i){
+if(!confirm('Mfute Deadline hii?')) return;
+DB.deadlines.splice(i, 1); save(); show('deadline');
+}
+function editDeadline(i){
+var d = DB.deadlines[i];
+window._editDlIdx = i;
+show('deadline');
+setTimeout(function(){
+document.getElementById('dlName').value = d.name;
+document.getElementById('dlDue').value = d.due;
+document.getElementById('dlAmt').value = d.amt || 0;
+document.getElementById('dlNote').value = d.note || '';
+document.getElementById('dlName').focus();
+}, 300);
+}
+function addDeadline(){ addDeadlineCustom(); }
 function cleanPhone(p){
 p = String(p || '').replace(/[^0-9]/g, '');
 if(p.startsWith('0')) p = '255' + p.slice(1);
