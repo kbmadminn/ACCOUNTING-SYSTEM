@@ -141,6 +141,7 @@ try{
 var cl = await supaSelect();
 if(cl && cl.users){ DB = cl; localStorage.setItem('MFUMO_V2', JSON.stringify(DB)); }
 }catch(e){}
+ loadFromCloud();
 if(localStorage.getItem('SES2')) fungua();
 }
 function F(n){ return Number(n || 0).toLocaleString('en-US'); }
