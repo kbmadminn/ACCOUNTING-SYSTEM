@@ -59,7 +59,8 @@ th, td { border: 1px solid #ddd; padding: 8px; font-size: 14px; text-align: left
 <div style="display:flex;gap:5px;flex-wrap:wrap">
 <button class="B" onclick="show('deadline')" style="background:#facc15;color:#000">🔔 DEADLINE <span id="bellCount" style="background:#dc2626;color:#fff;padding:2px 7px;border-radius:50%">0</span></button>
 <button class="G" onclick="show('sms')">💬 SMS</button>
-<button class="B" onclick="downloadBackup()">💾 BACKUP</button><button class="B" onclick="testServer()" style="background:#f59e0b;color:#000">🧪 TEST SERVER</button>
+<button class="B" onclick="testServer()" style="background:#f59e0b;color:#000">🧪 TEST SERVER</button>
+<button class="B" onclick="downloadBackup()">💾 BACKUP</button>
 <button class="R" onclick="toka()">🚪 LOG OUT</button>
 </div>
 </div>
@@ -80,6 +81,9 @@ opt.headers['Content-Type'] = 'application/json';
 opt.headers['Prefer'] = 'return=minimal';
 var r = await fetch(url, opt);
 if(!r.ok){
+var txt = await r.text();
+console.log('PATCH FAIL:', r.status, txt);
+if(r.status === 404 || txt.includes('0 rows')){
 var url2 = SUPABASE_URL + '/rest/v1/app_data';
 var opt2 = { method: 'POST', headers: {}, body: JSON.stringify({ id: 1, data: DB }) };
 opt2.headers['apikey'] = SUPABASE_KEY;
@@ -87,15 +91,23 @@ opt2.headers['Authorization'] = 'Bearer ' + SUPABASE_KEY;
 opt2.headers['Content-Type'] = 'application/json';
 opt2.headers['Prefer'] = 'return=minimal';
 var r2 = await fetch(url2, opt2);
-if(!r2.ok) throw new Error('POST ' + r2.status);
+if(!r2.ok){ var t2 = await r2.text(); console.log('POST FAIL:', r2.status, t2); throw new Error('Supabase POST ' + r2.status + ' ' + t2); }
+} else {
+throw new Error('Supabase PATCH ' + r.status + ' ' + txt);
 }
+}
+console.log('Supabase IMESHIKA');
 }
 async function supaSelect(){
 var url = SUPABASE_URL + '/rest/v1/app_data?id=eq.1&select=data';
 var r = await fetch(url, { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } });
-if(!r.ok) throw new Error('GET ' + r.status);
+if(!r.ok){ var t = await r.text(); throw new Error('GET ' + r.status + ' ' + t); }
 var j = await r.json();
 return j[0] ? j[0].data : null;
+}
+async function testServer(){
+try{ await supaUpsert(); alert('✅ SERVER IMESHIKA! Data imetumwa Supabase.'); }
+catch(e){ alert('❌ SERVER HAIJASHIKA: ' + e.message + '\n\nAngalia: 1. Table app_data ipo? 2. RLS umeizima? 3. Internet?'); }
 }
  var DB = JSON.parse(localStorage.getItem('MFUMO_V2') || '{}');
 if(!DB.fy) DB.fy = '2026/27';
@@ -117,6 +129,7 @@ if(!DB.deadlines) DB.deadlines = [];
 if(!DB.petty) DB.petty = [];
 if(!DB.pettyTransfer) DB.pettyTransfer = [];
 if(!DB.pettySpend) DB.pettySpend = [];
+if(!DB.pettyDaily) DB.pettyDaily = [];
 if(!DB.adjust) DB.adjust = [];
 if(!DB.chart){
 DB.chart = [];
@@ -136,13 +149,13 @@ var CUR = null, saveTimer = null;
 function save(){
 localStorage.setItem('MFUMO_V2', JSON.stringify(DB));
 clearTimeout(saveTimer);
-saveTimer = setTimeout(async function(){ try{ await supaUpsert(); }catch(e){} }, 700);
+saveTimer = setTimeout(async function(){ try{ await supaUpsert(); }catch(e){ console.log('Save fail', e.message); } }, 700);
 }
 async function loadFromCloud(){
 try{
 var cl = await supaSelect();
 if(cl && cl.users){ DB = cl; localStorage.setItem('MFUMO_V2', JSON.stringify(DB)); }
-}catch(e){}
+}catch(e){ console.log('Load fail', e.message); }
 if(localStorage.getItem('SES2')) fungua();
 }
 function F(n){ return Number(n || 0).toLocaleString('en-US'); }
@@ -222,7 +235,7 @@ if(g <= 760000) return Math.round(20000 + (g - 520000) * 0.20);
 if(g <= 1000000) return Math.round(68000 + (g - 760000) * 0.25);
 return Math.round(128000 + (g - 1000000) * 0.30);
 }
- function ingia(){
+function ingia(){
 var u = val('u').toLowerCase(), p = val('p'), f = null;
 DB.users.forEach(function(x){ if(x.u.toLowerCase() === u && x.p === p) f = x; });
 if(f){ CUR = f; localStorage.setItem('SES2', f.u); fungua(); }
@@ -362,16 +375,21 @@ h += '<div class="C">' + tbl(['Maelezo', 'Aina', 'Kiasi'], DB.adjust.map(functio
 }
 if(p === 'petty'){
 var bal = calcPettyBalance();
-var todayStr = today();
-var dayT = 0, dayS = 0, openBal = 0;
-(DB.pettyTransfer || []).forEach(function(x){ if(x.date === todayStr) dayT += Number(x.amt); if(x.date < todayStr) openBal += Number(x.amt); });
-(DB.pettySpend || []).forEach(function(x){ if(x.date === todayStr) dayS += Number(x.amt); if(x.date < todayStr) openBal -= Number(x.amt); });
-var closeBal = openBal + dayT - dayS; 
 var transfers = DB.pettyTransfer || [];
 var spends = DB.pettySpend || [];
+var todayStr = today();
+var dayT = 0, dayS = 0, openBal = 0;
+transfers.forEach(function(x){ if(x.date === todayStr) dayT += Number(x.amt); if(x.date < todayStr) openBal += Number(x.amt); });
+spends.forEach(function(x){ if(x.date === todayStr) dayS += Number(x.amt); if(x.date < todayStr) openBal -= Number(x.amt); });
+var closeBal = openBal + dayT - dayS;
 h = '<div class="C"><h3>6 Petty Cash (PC) - Ka-Party Kanakojitegemea</h3>';
-h += '<p>Balance ya Petty Cash Sasa: <b style="font-size:20px;color:#16a34a">' + F(bal) + '</b></p>';
-h += '<p style="font-size:13px">Hatua 1: Mhasibu analeta pesa kutoka Bank → PC. Hatua 2: Cashier anatumia balance kulipa small expense.</p></div>';
+h += '<p>Balance ya Petty Cash Sasa: <b style="font-size:20px;color:#16a34a">' + F(bal) + '</b></p></div>';
+h += '<div class="C" style="background:#fefce8;border:2px solid #f59e0b"><h4>📅 DAILY PETTY CASH CONTROL - Leo: ' + todayStr + '</h4>';
+h += '<p>Opening (Asubuhi): <b>' + F(openBal) + '</b> | Pokea Leo: <b style="color:green">+' + F(dayT) + '</b> | Tumia Leo: <b style="color:red">-' + F(dayS) + '</b> | <b>Closing (Jioni): ' + F(closeBal) + '</b></p>';
+h += '<label>Cash Mkononi Jioni - Hesabu Uliyonayo</label><input id="pcPhysical" type="number" placeholder="Mf: 470000"><button class="B" onclick="checkPettyDaily()">🔍 LINGANISHA NA SYSTEM</button> <button class="G" onclick="closePettyDay()">🔒 FUNGA SIKU YA LEO</button><div id="pcDailyMsg"></div>';
+h += '<p style="font-size:12px">Kila jioni Cashier ahesabu pesa mkononi, aiingize hapa, mfumo utamwambia kama imelingana au kuna upungufu.</p>';
+h += tbl(['Tarehe', 'Opening', 'Pokea', 'Tumia', 'Closing'], (DB.pettyDaily || []).map(function(x){ return '<tr><td>' + x.date + '</td><td>' + F(x.opening) + '</td><td>' + F(x.received) + '</td><td>' + F(x.spent) + '</td><td>' + F(x.closing) + '</td></tr>'; }));
+h += '</div>';
 h += '<div class="flex">';
 h += '<div class="C"><h4>1️⃣ MHASIBU - Pokea Hela Kutoka Bank</h4><label>Toka Bank Gani?</label><select id="pcBank">' + bankOpt() + '</select><input id="pcTransferAmt" type="number" placeholder="Kiasi - mf: 500000"><input id="pcTransferNote" placeholder="Maelezo - mf: Petty Cash ya Wiki"><button class="G" onclick="addPettyTransfer()">⬇ Pokea Kwenye Petty Cash</button>';
 h += tbl(['Tarehe', 'Kutoka Bank', 'Kiasi'], transfers.map(function(x){ return '<tr><td>' + x.date + '</td><td>' + esc(x.bank) + '</td><td>+' + F(x.amt) + '</td></tr>'; }));
@@ -442,7 +460,7 @@ if(p === 'vou'){ calcPvWht(); previewPvNo(); }
 if(p === 'forecast') calcForecast();
 if(p === 'search') doSearch();
 }
- function setBankTab(t){ window._bankTab = t; show('bankacc'); }
+function setBankTab(t){ window._bankTab = t; show('bankacc'); }
 function changeBankSel(){ window._selBank = Number(val('bankSel')); show('bank'); }
 function addBankAcc2(){
 var b = val('baBank2'), sh = val('baShort2').toUpperCase(), a = val('baAcc2');
@@ -534,6 +552,29 @@ html += '<h4>Transfer Kutoka Bank</h4>' + tbl(['Tarehe', 'Bank', 'Kiasi'], (DB.p
 html += '<h4>Matumizi ya Cashier</h4>' + tbl(['Tarehe', 'Maelezo', 'Kiasi'], (DB.pettySpend || []).map(function(x){ return '<tr><td>' + x.date + '</td><td>' + esc(x.desc) + '</td><td>' + F(x.amt) + '</td></tr>'; }));
 html += sigHTML() + '</div>';
 printDoc(html);
+}
+function checkPettyDaily(){
+var phys = num('pcPhysical');
+var todayStr = today();
+var openBal = 0, dayT = 0, dayS = 0;
+(DB.pettyTransfer || []).forEach(function(x){ if(x.date === todayStr) dayT += Number(x.amt); if(x.date < todayStr) openBal += Number(x.amt); });
+(DB.pettySpend || []).forEach(function(x){ if(x.date === todayStr) dayS += Number(x.amt); if(x.date < todayStr) openBal -= Number(x.amt); });
+var sys = openBal + dayT - dayS;
+var diff = phys - sys;
+var el = document.getElementById('pcDailyMsg');
+if(diff === 0) el.innerHTML = '<p style="color:green"><b>✅ IMELINGANA! System ' + F(sys) + ' = Mkononi ' + F(phys) + '</b></p>';
+else el.innerHTML = '<p style="color:red"><b>⚠ TOFAUTI: ' + F(diff) + ' - System ' + F(sys) + ' lakini Mkononi ' + F(phys) + '. Tafuta tofauti kabla hujafunga siku.</b></p>';
+}
+function closePettyDay(){
+var todayStr = today();
+var openBal = 0, dayT = 0, dayS = 0;
+(DB.pettyTransfer || []).forEach(function(x){ if(x.date === todayStr) dayT += Number(x.amt); if(x.date < todayStr) openBal += Number(x.amt); });
+(DB.pettySpend || []).forEach(function(x){ if(x.date === todayStr) dayS += Number(x.amt); if(x.date < todayStr) openBal -= Number(x.amt); });
+var closeBal = openBal + dayT - dayS;
+if(!DB.pettyDaily) DB.pettyDaily = [];
+DB.pettyDaily.push({ date: todayStr, opening: openBal, received: dayT, spent: dayS, closing: closeBal, physical: num('pcPhysical') });
+save(); alert('✅ SIKU IMEFUNGWA! Closing: ' + F(closeBal) + ' itakuwa Opening ya kesho.');
+show('petty');
 }
 function doSearch(){
 var q = (val('searchTxt') || '').toLowerCase(), el = document.getElementById('searchResult');
@@ -752,4 +793,4 @@ loadFromCloud();
 if(localStorage.getItem('SES2')) fungua();
 </script>
 </body>
-</html>
+</html> 
