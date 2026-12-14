@@ -31,6 +31,8 @@ th, td { border: 1px solid #ddd; padding: 8px; font-size: 14px; text-align: left
 #loginBox { background-image: url('background.jpeg') !important; background-size: cover !important; background-position: center !important; background-repeat: no-repeat !important; background-color: #1e3a8a !important; }
 #loginBox .loginLeft { background: rgba(0, 0, 0, 0.35) !important; }
 #printArea { display: none; }
+.msgMine { background: #dcfce7; padding: 8px; border-radius: 8px; margin: 5px 0; text-align: right; }
+.msgOther { background: #eff6ff; padding: 8px; border-radius: 8px; margin: 5px 0; }
 @media (max-width: 750px) { .layout { flex-direction: column; } .sidebar { width: 100%; position: static; } .loginWrap { flex-direction: column; } }
 @media print { body * { visibility: hidden; } #printArea { display: block !important; } #printArea, #printArea * { visibility: visible; } #printArea { position: absolute; left: 0; top: 0; width: 100%; } }
 </style>
@@ -59,7 +61,7 @@ th, td { border: 1px solid #ddd; padding: 8px; font-size: 14px; text-align: left
 </div>
 <div style="display:flex;gap:5px;flex-wrap:wrap">
 <button class="B" onclick="show('deadline')" style="background:#facc15;color:#000">🔔 DEADLINE <span id="bellCount" style="background:#dc2626;color:#fff;padding:2px 7px;border-radius:50%">0</span></button>
-<button class="G" onclick="show('sms')">💬 SMS</button>
+<button class="G" onclick="show('sms')">💬 UJUMBE <span id="msgCount" style="background:#dc2626;color:#fff;padding:2px 7px;border-radius:50%">0</span></button>
 <button class="B" onclick="testServer()" style="background:#f59e0b;color:#000">🧪 TEST SERVER</button>
 <button class="B" onclick="downloadBackup()">💾 BACKUP</button>
 <button class="R" onclick="toka()">🚪 LOG OUT</button>
@@ -122,6 +124,7 @@ if(!DB.closed) DB.closed = [];
 if(!DB.bankAccounts) DB.bankAccounts = [];
 if(!DB.pvCounters) DB.pvCounters = {};
 if(!DB.smsLog) DB.smsLog = [];
+if(!DB.messages) DB.messages = [];
 if(!DB.deadlines) DB.deadlines = [];
 if(!DB.petty) DB.petty = [];
 if(!DB.pettyTransfer) DB.pettyTransfer = [];
@@ -256,6 +259,21 @@ if(el) el.innerText = amountInWords(num('pettyAmt'));
 var inp = document.getElementById('pettyWords');
 if(inp) inp.value = amountInWords(num('pettyAmt'));
 }
+function pettyAccountTable(x, i){
+var html = '<p><b>Account to Charge:</b></p>';
+html += '<table><tr><th>ACCOUNT NAME</th><th>A/C</th><th>AMOUNT</th><th>Maelezo</th></tr>';
+html += '<tr><td>' + esc(x.cat || '-') + ' - ' + esc(x.cls || '-') + '</td><td>PC-' + (i + 1) + '</td><td>' + F(x.amt) + '</td><td>' + esc(x.desc) + '</td></tr>';
+html += '<tr><td><b>TOTAL</b></td><td></td><td><b>' + F(x.amt) + '</b></td><td></td></tr></table>';
+return html;
+}
+function canAccess(p){
+var role = (CUR && CUR.role) ? CUR.role : 'Admin';
+if(role === 'Admin') return true;
+if(role === 'Cashier') return ['home','petty','changepass','sms'].indexOf(p) !== -1;
+if(role === 'Manager') return ['home','petty','deadline','reportbuilder','changepass','sms'].indexOf(p) !== -1;
+if(role === 'Mhasibu') return p !== 'users';
+return true;
+}
  function ingia(){
 var u = val('u').toLowerCase(), p = val('p'), f = null;
 DB.users.forEach(function(x){ if(x.u.toLowerCase() === u && x.p === p) f = x; });
@@ -268,41 +286,59 @@ CUR = DB.users[0];
 DB.users.forEach(function(x){ if(x.u === un) CUR = x; });
 document.getElementById('loginBox').style.display = 'none';
 document.getElementById('main').style.display = 'block';
-renderMenu(); show('home'); setTimeout(updateBell, 500);
+document.getElementById('who').innerText = CUR.name + ' (' + CUR.role + ')';
+document.getElementById('fyLabel').innerText = DB.fy;
+renderMenu(); show('home'); setTimeout(function(){ updateBell(); updateMsgCount(); }, 500);
 }
 function toka(){ localStorage.removeItem('SES2'); location.reload(); }
 function renderMenu(){
-var all = [];
-all.push(['home', '🏠', 'Home']);
-all.push(['deadline', '🔔', 'Deadline']);
-all.push(['sms', '💬', 'SMS / Ujumbe']);
-all.push(['bankacc', '🏦', 'Bank & Accounts']);
-all.push(['bud', '📊', 'Budget']);
-all.push(['inc', '➕', 'Income']);
-all.push(['exp', '➖', 'Expenditure']);
-all.push(['rcp', '🧾', 'Receipt']);
-all.push(['inv', '🧾', 'Invoice']);
-all.push(['pay', '👥', 'Payroll']);
-all.push(['vou', '💸', 'PV + WHT']);
-all.push(['bank', '🏦', 'Bank Recon']);
-all.push(['ast', '📦', 'Asset']);
-all.push(['reportbuilder', '📋', 'TENGEZA REPORT']);
-all.push(['close', '🔒', 'Funga Hesabu']);
-var h = '';
-all.forEach(function(m){
-h += '<button class="sbtn" onclick="show(\'' + m[0] + '\')">' + m[1] + ' ' + m[2] + '</button>';
-});
+var role = (CUR && CUR.role) ? CUR.role : 'Admin';
+var h = '<div style="color:#fff;font-size:12px;text-align:center">Umeingia kama: <b>' + esc(CUR.name) + '</b><br>Role: <b>' + role + '</b></div><br>';
+function btn(p, icon, label){ h += '<button class="sbtn" onclick="show(\'' + p + '\')">' + icon + ' ' + label + '</button>'; }
+btn('home', '🏠', 'Home');
+if(role === 'Cashier'){
+btn('petty', '🧾', 'Petty Cash (PC) - Cashier');
+btn('sms', '💬', 'Ujumbe - Mjulishe Admin');
+btn('changepass', '🔐', 'Change Password');
+document.getElementById('sideMenu').innerHTML = h;
+return;
+}
+if(role === 'Manager'){
+btn('petty', '🧾', 'Petty Cash');
+btn('deadline', '🔔', 'Deadline');
+btn('reportbuilder', '📋', 'TENGEZA REPORT');
+btn('sms', '💬', 'Ujumbe');
+btn('changepass', '🔐', 'Change Password');
+document.getElementById('sideMenu').innerHTML = h;
+return;
+}
+btn('deadline', '🔔', 'Deadline');
+btn('sms', '💬', 'Ujumbe - Tuma / Reply');
+btn('bankacc', '🏦', 'Bank & Accounts');
+btn('bud', '📊', 'Budget');
+btn('inc', '➕', 'Income');
+btn('exp', '➖', 'Expenditure');
+btn('rcp', '🧾', 'Receipt');
+btn('inv', '🧾', 'Invoice');
+btn('pay', '👥', 'Payroll');
+btn('vou', '💸', 'PV + WHT');
+btn('bank', '🏦', 'Bank Recon');
+btn('ast', '📦', 'Asset');
+btn('reportbuilder', '📋', 'TENGEZA REPORT');
+btn('close', '🔒', 'Funga Hesabu');
 h += '<div style="color:#facc15;font-size:12px;font-weight:bold;padding:8px 5px">ZINGINE MUHIMU</div>';
-h += '<button class="sbtn" onclick="show(\'transferpc\')" style="background:#facc15">💰 TRANSFER PETTYCASH - Mhasibu</button>';
-h += '<button class="sbtn" onclick="show(\'petty\')">6 Petty Cash (PC) - Cashier</button>';
-h += '<button class="sbtn" onclick="show(\'search\')">🔍 Search - Tafuta Document</button>';
-h += '<button class="sbtn" onclick="show(\'adjust\')">4 Adjustment</button>';
-h += '<button class="sbtn" onclick="show(\'whtpage\')">🧾 Withholding (WHT)</button>';
-h += '<button class="sbtn" onclick="show(\'nssfpage\')">🟢 NSSF Export - Kwa Portal</button>';
-h += '<button class="sbtn" onclick="show(\'slippage\')">🧾 Salary Slip za Watumishi</button>';
-h += '<button class="sbtn" onclick="show(\'users\')">👥 Users</button>';
-h += '<button class="sbtn" onclick="show(\'forecast\')">🔮 Forecast</button>';
-h += '<button class="sbtn" onclick="show(\'changepass\')">🔐 Change Password</button>';
+btn('transferpc', '💰', 'TRANSFER PETTYCASH - Mhasibu');
+btn('petty', '🧾', 'Petty Cash (PC) - Cashier');
+btn('search', '🔍', 'Search - Tafuta Document');
+btn('adjust', '4', 'Adjustment');
+btn('whtpage', '🧾', 'Withholding (WHT)');
+btn('nssfpage', '🟢', 'NSSF Export - Kwa Portal');
+btn('slippage', '🧾', 'Salary Slip za Watumishi');
+btn('forecast', '🔮', 'Forecast');
+btn('changepass', '🔐', 'Change Password');
+if(role === 'Admin'){
+btn('users', '👥', 'Users - Admin Tu');
+}
 document.getElementById('sideMenu').innerHTML = h;
 }
 var WHT_TYPES = ['Goods Supply', 'Services', 'Rent', 'Professional Fees', 'Commission', 'Nyingine'];
@@ -311,14 +347,27 @@ var s = '';
 a.forEach(function(x){ s += '<option>' + x + '</option>'; });
 return s;
 }
- function show(p){
+function updateMsgCount(){
+if(!DB.messages) DB.messages = [];
+var n = 0;
+DB.messages.forEach(function(m){ if(m.to === CUR.u && !m.read) n++; });
+var el = document.getElementById('msgCount'); if(el) el.innerText = n;
+}
+function show(p){
+if(CUR && !canAccess(p)){ alert('Huna Access ya ukurasa huu! Role yako ni ' + CUR.role); show('home'); return; }
 var h = '', c = calc();
 if(p === 'home'){
-h = '<div class="C"><h3>🏠 DASHBOARD - FY ' + DB.fy + '</h3><p>Karibu <b>' + esc(CUR.name) + '</b></p>';
+h = '<div class="C"><h3>🏠 DASHBOARD - FY ' + DB.fy + '</h3><p>Karibu <b>' + esc(CUR.name) + '</b> - Role: <b>' + CUR.role + '</b></p>';
 h += '<p>Income: <b>' + F(c.ti) + '</b> | Expenditure: <b>' + F(c.te) + '</b> | Payroll: <b>' + F(c.tp) + '</b> | Profit: <b>' + F(c.profit) + '</b></p>';
 h += '<p>WHT: <b>' + F(c.twht) + '</b> | PAYE: <b>' + F(c.tpaye) + '</b> | Petty Cash Balance: <b>' + F(calcPettyBalance()) + '</b></p>';
 h += '<button class="B" onclick="show(\'transferpc\')" style="background:#facc15;color:#000">💰 TRANSFER PETTYCASH</button> <button class="G" onclick="show(\'petty\')">🧾 PETTY CASH - Cashier</button> ';
-h += '<button class="B" onclick="show(\'deadline\')" style="background:#facc15;color:#000">🔔 DEADLINE</button> <button class="G" onclick="show(\'sms\')">💬 SMS</button></div>';
+h += '<button class="B" onclick="show(\'deadline\')" style="background:#facc15;color:#000">🔔 DEADLINE</button> <button class="G" onclick="show(\'sms\')">💬 UJUMBE</button></div>';
+var unread = DB.messages.filter(function(m){ return m.to === CUR.u && !m.read; });
+if(unread.length){
+h += '<div class="C" style="background:#fef9c3;border:2px solid #f59e0b"><h4>🔔 Una Ujumbe Mpya ' + unread.length + '</h4>';
+unread.forEach(function(m){ h += '<p><b>Kutoka ' + esc(m.fromName) + ':</b> ' + esc(m.msg) + ' <button class="B" onclick="show(\'sms\')">Reply →</button></p>'; });
+h += '</div>';
+}
 }
 if(p === 'deadline'){
 var dl = getDeadlines();
@@ -337,17 +386,35 @@ return '<tr style="background:' + bg + '"><td><b>' + esc(x.name) + '</b><br><sma
 h += '</div>';
 }
 if(p === 'sms'){
-h = '<div class="C"><h3>💬 SMS / UJUMBE</h3><label>Namba ya Simu</label><input id="smsTo" placeholder="0755123456">';
-h += '<label>Chagua Ujumbe</label><select id="smsTemplate" onchange="fillSmsTemplate()"><option value="">-- Andika Mwenyewe --</option><option value="invoice">🧾 Invoice</option><option value="receipt">🧾 Receipt</option><option value="pv">💸 PV</option><option value="deadline">🔔 Deadline</option><option value="salary">👥 Mshahara</option></select>';
-h += '<label>Ujumbe</label><textarea id="smsMsg" rows="4" placeholder="Habari Kamutwe, ..."></textarea>';
-h += '<button class="G" onclick="sendSMS()">📱 TUMA KWA SMS</button> <button class="B" style="background:#25D366" onclick="sendWhatsApp()">💚 WHATSAPP</button></div>';
-h += '<div class="C"><h4>SMS Zilizotumwa</h4>' + tbl(['Tarehe', 'Kwa', 'Njia', 'Ujumbe'], DB.smsLog.map(function(x){ return '<tr><td>' + x.date + '</td><td>' + esc(x.to) + '</td><td>' + x.via + '</td><td>' + esc(x.msg) + '</td></tr>'; })) + '</div>';
+var others = DB.users.filter(function(u){ return u.u !== CUR.u; });
+var myMsgs = DB.messages.filter(function(m){ return m.from === CUR.u || m.to === CUR.u; });
+myMsgs.sort(function(a,b){ return (a.time || 0) - (b.time || 0); });
+h = '<div class="C"><h3>💬 UJUMBE - User ↔ Admin - Kila Mtu Anaweza Reply</h3>';
+h += '<p>Umeingia kama <b>' + esc(CUR.name) + ' (' + CUR.role + ')</b> - Chagua unayemtumia, andika, tuma. Ukipokea ujumbe, bonyeza Reply.</p></div>';
+h += '<div class="flex">';
+h += '<div class="C"><h4>✍️ Tuma Ujumbe Mpya</h4>';
+h += '<label>Mtumia Nani?</label><select id="msgTo">' + others.map(function(u){ return '<option value="' + u.u + '">' + esc(u.name) + ' (' + u.role + ') - ' + esc(u.u) + '</option>'; }).join('') + '</select>';
+h += '<label>Chagua Ujumbe wa Haraka</label><select id="smsTemplate" onchange="fillSmsTemplate()"><option value="">-- Andika Mwenyewe --</option><option value="invoice">🧾 Invoice</option><option value="receipt">🧾 Receipt</option><option value="pv">💸 PV</option><option value="deadline">🔔 Deadline</option><option value="salary">👥 Mshahara</option><option value="petty">🧾 Petty Cash Imeisha</option><option value="need">🙏 Nahitaji Pesa / Kibali</option></select>';
+h += '<label>Ujumbe</label><textarea id="smsMsg" rows="4" placeholder="Habari Admin, ..."></textarea>';
+h += '<button class="G" onclick="sendInternalMsg()">💬 TUMA NDANI YA MFUMO</button><br>';
+h += '<label>Namba ya Simu (kama unataka pia SMS nje)</label><input id="smsTo" placeholder="0755123456">';
+h += '<button class="B" onclick="sendSMS()">📱 TUMA KWA SMS</button> <button class="B" style="background:#25D366" onclick="sendWhatsApp()">💚 WHATSAPP</button></div>';
+h += '<div class="C"><h4>💬 Mazungumzo Yangu - Bonyeza Reply</h4>';
+if(!myMsgs.length) h += '<p>Hakuna ujumbe bado. Tuma ujumbe wa kwanza.</p>';
+myMsgs.forEach(function(m, idx){
+var gi = DB.messages.indexOf(m);
+var isMine = m.from === CUR.u;
+h += '<div class="' + (isMine ? 'msgMine' : 'msgOther') + '"><b>' + (isMine ? 'Mimi → ' + esc(m.toName) : esc(m.fromName) + ' → Mimi') + '</b><br>' + esc(m.msg) + '<br><small>' + m.date + (m.read ? ' • Imesomwa' : ' • Mpya') + '</small><br>' + (!isMine ? '<button class="B" onclick="replyMsg(' + gi + ')">↩ REPLY</button>' : '') + '</div>';
+});
+h += '<button class="B" onclick="markAllRead()">✅ Soma Zote</button></div>';
+h += '</div>';
+h += '<div class="C"><h4>SMS Zilizotumwa Nje (Simu)</h4>' + tbl(['Tarehe', 'Kwa', 'Njia', 'Ujumbe'], DB.smsLog.map(function(x){ return '<tr><td>' + x.date + '</td><td>' + esc(x.to) + '</td><td>' + x.via + '</td><td>' + esc(x.msg) + '</td></tr>'; })) + '</div>';
 }
 if(p === 'search'){
 h = '<div class="C"><h3>🔍 Search - Tafuta Document</h3><input id="searchTxt" placeholder="Andika neno - mf: Kamutwe, PV-CRDB, Dawa" oninput="doSearch()"><div id="searchResult"></div></div>';
 }
 if(p === 'users'){
-h = '<div class="C"><h3>👥 USERS</h3><input id="nuName" placeholder="Jina Kamili"><input id="nuUser" placeholder="Username"><input id="nuPass" placeholder="Password"><select id="nuRole"><option>Mhasibu</option><option>Cashier</option><option>Manager</option><option>Admin</option></select><button class="G" onclick="addUser()">➕ ONGEZA USER</button></div>';
+h = '<div class="C"><h3>👥 USERS - Admin Tu</h3><input id="nuName" placeholder="Jina Kamili"><input id="nuUser" placeholder="Username"><input id="nuPass" placeholder="Password"><select id="nuRole"><option>Mhasibu</option><option>Cashier</option><option>Manager</option><option>Admin</option></select><button class="G" onclick="addUser()">➕ ONGEZA USER</button></div>';
 h += '<div class="C">' + tbl(['Jina', 'Username', 'Role', 'X'], DB.users.map(function(x, i){ return '<tr><td>' + esc(x.name) + '</td><td>' + esc(x.u) + '</td><td>' + x.role + '</td><td>' + (x.u === 'admin' ? '' : '<button class="R" onclick="delOne(\'users\',' + i + ',\'users\')">X</button>') + '</td></tr>'; })) + '</div>';
 }
 if(p === 'changepass'){
@@ -371,7 +438,7 @@ if(p === 'bud'){
 h = '<div class="C"><h3>📊 BUDGET</h3><select id="bType"><option>Income Budget</option><option>Expenditure Budget</option></select><select id="bCat">' + chartOpt('Expenditure') + '</select><input id="bAmt" type="number" placeholder="Kiasi"><button class="G" onclick="addBud()">WEKA BUDGET</button></div>';
 h += '<div class="C">' + tbl(['Type', 'Account', 'Kiasi', 'Matumizi', 'Salio', 'X'], DB.bud.map(function(x, i){ var u = 0; DB.exp.forEach(function(e){ if(e.budIdx == i) u += Number(e.amt); }); return '<tr><td>' + x.type + '</td><td>' + x.cat + '</td><td>' + F(x.amt) + '</td><td>' + F(u) + '</td><td>' + F(x.amt - u) + '</td><td><button class="R" onclick="delOne(\'bud\',' + i + ',\'bud\')">X</button></td></tr>'; })) + '</div>';
 }
-if(p === 'inc'){
+ if(p === 'inc'){
 h = '<div class="C"><h3>➕ INCOME</h3><label>1. Vyanzo vya Income</label><select id="iType">' + chartOpt('Income') + '</select>';
 h += '<label>Haipo? Ongeza hapa:</label><input id="newIncSrc" placeholder="Mf: Mauzo"><button class="B" onclick="addNewIncSrc()">➕ ONGEZA CHANZO</button>';
 h += '<label>2. Nani amekupa?</label><input id="i1" placeholder="Mf: Kamutwe gg"><label>3. Kiasi</label><input id="i2" type="number" placeholder="Kiasi"><button class="G" onclick="addInc()">WEKA INCOME</button></div>';
@@ -396,8 +463,7 @@ h += '<div class="C">' + tbl(['Maelezo', 'Aina', 'Kiasi'], DB.adjust.map(functio
 if(p === 'transferpc'){
 var bal = calcPettyBalance();
 h = '<div class="C" style="border:2px solid #f59e0b"><h3>💰 TRANSFER PETTYCASH - Mhasibu Tu</h3>';
-h += '<p>Balance ya Petty Cash Sasa: <b style="font-size:20px;color:#16a34a">' + F(bal) + '</b></p>';
-h += '<p style="font-size:13px">Mhasibu: Chagua Bank yoyote uliyoiweka, weka kiasi, pesa itahamishwa Bank → Petty Cash.</p></div>';
+h += '<p>Balance ya Petty Cash Sasa: <b style="font-size:20px;color:#16a34a">' + F(bal) + '</b></p></div>';
 h += '<div class="C"><label>1. Toka Bank Gani?</label><select id="pcBank">' + bankOpt() + '</select>';
 h += '<label>2. Kiasi cha Kuhamisha</label><input id="pcTransferAmt" type="number" placeholder="Mf: 500000">';
 h += '<label>3. Maelezo / Sababu</label><input id="pcTransferNote" placeholder="Mf: Petty Cash ya Wiki">';
@@ -434,11 +500,12 @@ h += '<label>1. Jina la Anayelipwa</label><input id="pettyTo" placeholder="Mf: M
 h += '<label>2. Kiasi Anacholipwa - Kwa Namba</label><input id="pettyAmt" type="number" placeholder="Mf: 70000" oninput="updateWords()">';
 h += '<label>3. Kiasi Kwa Maneno - Kinaandikwa chenyewe</label><input id="pettyWords" placeholder="Sabini Elfu Shilingi Tu" readonly><div id="pcWordsShow" style="font-size:13px;color:#16a34a;font-weight:bold"></div>';
 h += '<label>4. Maelezo ya Malipo</label><input id="pettyDesc" placeholder="Mf: Kumpeleka mhasibu bank, Dawa, Chai">';
-h += '<label>5. Expense Category</label><select id="pcCat">' + chartOpt('Expenditure') + '</select>';
+h += '<label>5. Expense Category - Account Name</label><select id="pcCat">' + chartOpt('Expenditure') + '</select>';
 h += '<label>6. Class</label><select id="pcClass"><option>Class A - Utawala</option><option>Class B - Huduma</option><option>Class C - Miradi</option><option>Class D - Uendeshaji</option><option>Class E - Nyingine</option></select>';
 h += '<button class="G" onclick="addPettySpend()">💸 FANYA MALIPO</button> <button class="B" onclick="printPetty()">🖨 PRINT PC REPORT</button></div>';
-h += '<div class="C"><h4>Jedwali la Malipo - Petty Cash</h4>';
-h += tbl(['No', 'Tarehe', 'Anayelipwa', 'Maelezo', 'Category', 'Class', 'Kiasi', 'Print'], spends.map(function(x, i){ return '<tr><td>PC-' + (i + 1) + '</td><td>' + x.date + '</td><td>' + esc(x.to) + '</td><td>' + esc(x.desc) + '</td><td>' + esc(x.cat || '-') + '</td><td>' + esc(x.cls || '-') + '</td><td>' + F(x.amt) + '</td><td><button class="B" onclick="printPettyReceipt(' + i + ')">🖨</button></td></tr>'; }));
+h += '<div class="C"><h4>Jedwali la Malipo - Account to Charge</h4>';
+h += tbl(['No', 'Tarehe', 'Anayelipwa', 'ACCOUNT NAME', 'A/C', 'AMOUNT'], spends.map(function(x, i){ return '<tr><td>PC-' + (i + 1) + '</td><td>' + x.date + '</td><td>' + esc(x.to) + '</td><td>' + esc(x.cat || '-') + ' - ' + esc(x.cls || '-') + '</td><td>PC-' + (i + 1) + '</td><td>' + F(x.amt) + '</td></tr>'; }));
+h += tbl(['No', 'Anayelipwa', 'Kiasi', 'Print Voucher'], spends.map(function(x, i){ return '<tr><td>PC-' + (i + 1) + '</td><td>' + esc(x.to) + '</td><td>' + F(x.amt) + '</td><td><button class="B" onclick="printPettyReceipt(' + i + ')">🖨 PRINT</button></td></tr>'; }));
 h += '</div>';
 }
 if(p === 'whtpage'){
@@ -453,7 +520,7 @@ h += '<div class="C">' + tbl(['Jina', 'NSSF No', 'Gross', 'NSSF'], DB.pay.map(fu
 if(p === 'slippage'){
 h = '<div class="C"><h3>🧾 Salary Slip za Watumishi</h3>' + tbl(['Jina', 'Gross', 'Net', 'Slip'], DB.pay.map(function(x, i){ return '<tr><td>' + esc(fullName(x)) + '</td><td>' + F(x.gross) + '</td><td>' + F(x.net) + '</td><td><button class="B" onclick="printSlip(' + i + ')">🖨 SLIP</button></td></tr>'; })) + '</div>';
 }
-  if(p === 'pay'){
+ if(p === 'pay'){
 h = '<div class="C"><h3>👥 7 Payroll - PAYE TRA</h3><input id="payFirst" placeholder="First"><input id="payMiddle" placeholder="Middle"><input id="payLast" placeholder="Last"><input id="payNssfNo" placeholder="NSSF No"><input id="payGross" type="number" placeholder="Gross"><button class="G" onclick="addPay()">WEKA</button></div>';
 h += '<div class="C">' + tbl(['Jina', 'Gross', 'PAYE', 'NSSF', 'Net', 'Slip'], DB.pay.map(function(x, i){ return '<tr><td>' + esc(fullName(x)) + '</td><td>' + F(x.gross) + '</td><td>' + F(x.paye) + '</td><td>' + F(x.nssf) + '</td><td>' + F(x.net) + '</td><td><button class="B" onclick="printSlip(' + i + ')">🖨</button></td></tr>'; })) + '</div>';
 }
@@ -593,7 +660,8 @@ function printPetty(){
 var bal = calcPettyBalance();
 var mode = window._pcMode || 'daily';
 var html = '<div class="doc"><h2 style="text-align:center">PETTY CASH</h2><p style="text-align:center">REPORT - ' + (mode === 'daily' ? 'DAILY ' + today() : 'MONTHLY ' + today().slice(0,7)) + ' - FY ' + DB.fy + '</p><p>Balance: <b>' + F(bal) + '</b></p>';
-html += tbl(['No', 'Tarehe', 'Anayelipwa', 'Maelezo', 'Category', 'Class', 'Kiasi', 'Kiasi Kwa Maneno'], (DB.pettySpend || []).map(function(x, i){ return '<tr><td>PC-' + (i + 1) + '</td><td>' + x.date + '</td><td>' + esc(x.to) + '</td><td>' + esc(x.desc) + '</td><td>' + esc(x.cat || '-') + '</td><td>' + esc(x.cls || '-') + '</td><td>' + F(x.amt) + '</td><td>' + esc(x.words || '') + '</td></tr>'; }));
+html += '<p><b>Account to Charge:</b></p>';
+html += tbl(['ACCOUNT NAME', 'A/C', 'AMOUNT', 'Anayelipwa', 'Maelezo'], (DB.pettySpend || []).map(function(x, i){ return '<tr><td>' + esc(x.cat || '-') + ' - ' + esc(x.cls || '-') + '</td><td>PC-' + (i + 1) + '</td><td>' + F(x.amt) + '</td><td>' + esc(x.to) + '</td><td>' + esc(x.desc) + '</td></tr>'; }));
 html += sigPettyHTML() + '</div>';
 printDoc(html);
 }
@@ -606,8 +674,7 @@ html += '<p>Jina la Anayelipwa: <b>' + esc(x.to) + '</b></p>';
 html += '<p>Kiasi: <b>' + F(x.amt) + '</b></p>';
 html += '<p>Kiasi Kwa Maneno: <b>' + esc(x.words || amountInWords(x.amt)) + '</b></p>';
 html += '<p>Maelezo ya Malipo: ' + esc(x.desc) + '</p>';
-html += '<p>Category: ' + esc(x.cat || '-') + ' | Class: ' + esc(x.cls || '-') + '</p>';
-html += tbl(['No', 'Tarehe', 'Anayelipwa', 'Maelezo', 'Kiasi'], [['<tr><td>PC-' + (i + 1) + '</td><td>' + x.date + '</td><td>' + esc(x.to) + '</td><td>' + esc(x.desc) + '</td><td>' + F(x.amt) + '</td></tr>'].join('')]);
+html += pettyAccountTable(x, i);
 html += sigPettyHTML() + '</div>';
 printDoc(html);
 }
@@ -788,6 +855,31 @@ if(t === 'receipt') el.value = 'Asante! Tumepokea malipo yako.';
 if(t === 'pv') el.value = 'Habari, Malipo yako ya PV yametoka.';
 if(t === 'deadline') el.value = 'Kumbusho: Deadline ya kulipa PAYE / NSSF / WHT inakaribia. Lipa kabla ya tarehe ya mwisho.';
 if(t === 'salary') el.value = 'Habari, Mshahara wako umetoka.';
+if(t === 'petty') el.value = 'Habari Admin, Petty Cash imeisha, tafadhali tuma pesa nyingine.';
+if(t === 'need') el.value = 'Habari, Nahitaji kibali / pesa kwa ajili ya ...';
+}
+function sendInternalMsg(){
+var toU = val('msgTo'), msg = val('smsMsg');
+if(!toU || !msg){ alert('Chagua unayemtumia na andika ujumbe'); return; }
+var toUser = null;
+DB.users.forEach(function(u){ if(u.u === toU) toUser = u; });
+if(!DB.messages) DB.messages = [];
+DB.messages.push({ from: CUR.u, fromName: CUR.name, to: toU, toName: toUser ? toUser.name : toU, msg: msg, date: today(), time: Date.now(), read: false });
+save(); show('sms'); alert('Ujumbe umetumwa kwa ' + (toUser ? toUser.name : toU) + '!');
+}
+function replyMsg(i){
+var m = DB.messages[i];
+if(!m) return;
+show('sms');
+setTimeout(function(){
+var sel = document.getElementById('msgTo'); if(sel) sel.value = m.from;
+var el = document.getElementById('smsMsg'); if(el){ el.value = 'Reply kwa: "' + m.msg + '"\n---\n'; el.focus(); }
+m.read = true; save(); updateMsgCount();
+}, 300);
+}
+function markAllRead(){
+DB.messages.forEach(function(m){ if(m.to === CUR.u) m.read = true; });
+save(); show('sms'); updateMsgCount();
 }
 function sendSMS(){
 if(!val('smsTo') || !val('smsMsg')){ alert('Weka Namba na Ujumbe'); return; }
