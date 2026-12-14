@@ -59,7 +59,7 @@ th, td { border: 1px solid #ddd; padding: 8px; font-size: 14px; text-align: left
 <div style="display:flex;gap:5px;flex-wrap:wrap">
 <button class="B" onclick="show('deadline')" style="background:#facc15;color:#000">🔔 DEADLINE <span id="bellCount" style="background:#dc2626;color:#fff;padding:2px 7px;border-radius:50%">0</span></button>
 <button class="G" onclick="show('sms')">💬 SMS</button>
-<button class="B" onclick="downloadBackup()">💾 BACKUP</button>
+<button class="B" onclick="downloadBackup()">💾 BACKUP</button><button class="B" onclick="testServer()" style="background:#f59e0b;color:#000">🧪 TEST SERVER</button>
 <button class="R" onclick="toka()">🚪 LOG OUT</button>
 </div>
 </div>
@@ -362,6 +362,11 @@ h += '<div class="C">' + tbl(['Maelezo', 'Aina', 'Kiasi'], DB.adjust.map(functio
 }
 if(p === 'petty'){
 var bal = calcPettyBalance();
+var todayStr = today();
+var dayT = 0, dayS = 0, openBal = 0;
+(DB.pettyTransfer || []).forEach(function(x){ if(x.date === todayStr) dayT += Number(x.amt); if(x.date < todayStr) openBal += Number(x.amt); });
+(DB.pettySpend || []).forEach(function(x){ if(x.date === todayStr) dayS += Number(x.amt); if(x.date < todayStr) openBal -= Number(x.amt); });
+var closeBal = openBal + dayT - dayS; 
 var transfers = DB.pettyTransfer || [];
 var spends = DB.pettySpend || [];
 h = '<div class="C"><h3>6 Petty Cash (PC) - Ka-Party Kanakojitegemea</h3>';
