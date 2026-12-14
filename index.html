@@ -82,7 +82,6 @@ opt.headers['Prefer'] = 'return=minimal';
 var r = await fetch(url, opt);
 if(!r.ok){
 var txt = await r.text();
-console.log('PATCH FAIL:', r.status, txt);
 if(r.status === 404 || txt.includes('0 rows')){
 var url2 = SUPABASE_URL + '/rest/v1/app_data';
 var opt2 = { method: 'POST', headers: {}, body: JSON.stringify({ id: 1, data: DB }) };
@@ -91,12 +90,9 @@ opt2.headers['Authorization'] = 'Bearer ' + SUPABASE_KEY;
 opt2.headers['Content-Type'] = 'application/json';
 opt2.headers['Prefer'] = 'return=minimal';
 var r2 = await fetch(url2, opt2);
-if(!r2.ok){ var t2 = await r2.text(); console.log('POST FAIL:', r2.status, t2); throw new Error('Supabase POST ' + r2.status + ' ' + t2); }
-} else {
-throw new Error('Supabase PATCH ' + r.status + ' ' + txt);
+if(!r2.ok){ var t2 = await r2.text(); throw new Error('POST ' + r2.status + ' ' + t2); }
+} else { throw new Error('PATCH ' + r.status + ' ' + txt); }
 }
-}
-console.log('Supabase IMESHIKA');
 }
 async function supaSelect(){
 var url = SUPABASE_URL + '/rest/v1/app_data?id=eq.1&select=data';
@@ -106,10 +102,10 @@ var j = await r.json();
 return j[0] ? j[0].data : null;
 }
 async function testServer(){
-try{ await supaUpsert(); alert('✅ SERVER IMESHIKA! Data imetumwa Supabase.'); }
-catch(e){ alert('❌ SERVER HAIJASHIKA: ' + e.message + '\n\nAngalia: 1. Table app_data ipo? 2. RLS umeizima? 3. Internet?'); }
+try{ await supaUpsert(); alert('✅ SERVER IMESHIKA!'); }
+catch(e){ alert('❌ SERVER HAIJASHIKA: ' + e.message + '\nAngalia: Table app_data ipo? RLS umeizima?'); }
 }
- var DB = JSON.parse(localStorage.getItem('MFUMO_V2') || '{}');
+var DB = JSON.parse(localStorage.getItem('MFUMO_V2') || '{}');
 if(!DB.fy) DB.fy = '2026/27';
 if(!DB.inc) DB.inc = [];
 if(!DB.exp) DB.exp = [];
@@ -193,10 +189,6 @@ var s = '';
 DB.bankAccounts.forEach(function(b, i){ s += '<option value="' + i + '">' + esc(b.short) + ' - ' + esc(b.bankName) + '</option>'; });
 return s;
 }
-function bankName(i){
-if(i === '' || i == null) return 'Cash';
-var b = DB.bankAccounts[Number(i)]; return b ? b.short : 'Cash';
-}
 function fullName(p){
 var s = (p.firstName || '') + ' ';
 if(p.middleName) s += p.middleName + ' ';
@@ -272,9 +264,10 @@ all.forEach(function(m){
 h += '<button class="sbtn" onclick="show(\'' + m[0] + '\')">' + m[1] + ' ' + m[2] + '</button>';
 });
 h += '<div style="color:#facc15;font-size:12px;font-weight:bold;padding:8px 5px">ZINGINE MUHIMU</div>';
+h += '<button class="sbtn" onclick="show(\'transferpc\')" style="background:#facc15">💰 TRANSFER PETTYCASH - Mhasibu</button>';
+h += '<button class="sbtn" onclick="show(\'petty\')">6 Petty Cash (PC) - Cashier</button>';
 h += '<button class="sbtn" onclick="show(\'search\')">🔍 Search - Tafuta Document</button>';
 h += '<button class="sbtn" onclick="show(\'adjust\')">4 Adjustment</button>';
-h += '<button class="sbtn" onclick="show(\'petty\')">6 Petty Cash (PC)</button>';
 h += '<button class="sbtn" onclick="show(\'whtpage\')">🧾 Withholding (WHT)</button>';
 h += '<button class="sbtn" onclick="show(\'nssfpage\')">🟢 NSSF Export - Kwa Portal</button>';
 h += '<button class="sbtn" onclick="show(\'slippage\')">🧾 Salary Slip za Watumishi</button>';
@@ -283,7 +276,6 @@ h += '<button class="sbtn" onclick="show(\'forecast\')">🔮 Forecast</button>';
 h += '<button class="sbtn" onclick="show(\'changepass\')">🔐 Change Password</button>';
 document.getElementById('sideMenu').innerHTML = h;
 }
-var CLASSES = ['Class A - Utawala', 'Class B - Huduma', 'Class C - Miradi', 'Class D - Uendeshaji', 'Class E - Nyingine'];
 var WHT_TYPES = ['Goods Supply', 'Services', 'Rent', 'Professional Fees', 'Commission', 'Nyingine'];
 function opt(a){
 var s = '';
@@ -296,16 +288,15 @@ if(p === 'home'){
 h = '<div class="C"><h3>🏠 DASHBOARD - FY ' + DB.fy + '</h3><p>Karibu <b>' + esc(CUR.name) + '</b></p>';
 h += '<p>Income: <b>' + F(c.ti) + '</b> | Expenditure: <b>' + F(c.te) + '</b> | Payroll: <b>' + F(c.tp) + '</b> | Profit: <b>' + F(c.profit) + '</b></p>';
 h += '<p>WHT: <b>' + F(c.twht) + '</b> | PAYE: <b>' + F(c.tpaye) + '</b> | Petty Cash Balance: <b>' + F(calcPettyBalance()) + '</b></p>';
-h += '<button class="B" onclick="show(\'bankacc\')">🏦 BANK</button> <button class="G" onclick="show(\'vou\')">💸 PV + WHT</button> ';
+h += '<button class="B" onclick="show(\'transferpc\')" style="background:#facc15;color:#000">💰 TRANSFER PETTYCASH</button> <button class="G" onclick="show(\'petty\')">🧾 PETTY CASH - Cashier</button> ';
 h += '<button class="B" onclick="show(\'deadline\')" style="background:#facc15;color:#000">🔔 DEADLINE</button> <button class="G" onclick="show(\'sms\')">💬 SMS</button></div>';
 }
 if(p === 'deadline'){
 var dl = getDeadlines();
 h = '<div class="C"><h3>🔔 DEADLINE - Mhasibu Anajaza Mwenyewe</h3>';
-h += '<p style="font-size:13px">Mhasibu weka Deadline zako hapa chini. Unaweza kuweka tarehe yoyote, kubadilisha, au kufuta.</p>';
 h += '<label>Jina la Deadline</label><input id="dlName" placeholder="Mf: PAYE, NSSF, Kodi ya Nyumba">';
 h += '<label>Tarehe ya Mwisho</label><input id="dlDue" type="date" value="' + today() + '">';
-h += '<label>Kiasi (kama unajua)</label><input id="dlAmt" type="number" placeholder="0">';
+h += '<label>Kiasi</label><input id="dlAmt" type="number" placeholder="0">';
 h += '<label>Maelezo</label><input id="dlNote" placeholder="Mf: TRA, NSSF, Bodi">';
 h += '<button class="G" onclick="addDeadlineCustom()">➕ WEKA DEADLINE</button></div>';
 h += '<div class="C">';
@@ -373,39 +364,62 @@ if(p === 'adjust'){
 h = '<div class="C"><h3>4 Adjustment</h3><input id="adjDesc" placeholder="Maelezo ya Adjustment"><input id="adjAmt" type="number" placeholder="Kiasi - weka - kama ni kupunguza"><select id="adjType"><option>Income</option><option>Expenditure</option></select><button class="G" onclick="addAdjust()">WEKA ADJUSTMENT</button></div>';
 h += '<div class="C">' + tbl(['Maelezo', 'Aina', 'Kiasi'], DB.adjust.map(function(x, i){ return '<tr><td>' + esc(x.desc) + '</td><td>' + x.type + '</td><td>' + F(x.amt) + '</td></tr>'; })) + '</div>';
 }
+if(p === 'transferpc'){
+var bal = calcPettyBalance();
+h = '<div class="C" style="border:2px solid #f59e0b"><h3>💰 TRANSFER PETTYCASH - Mhasibu Tu</h3>';
+h += '<p>Balance ya Petty Cash Sasa: <b style="font-size:20px;color:#16a34a">' + F(bal) + '</b></p>';
+h += '<p style="font-size:13px">Mhasibu: Chagua Bank yoyote uliyoiweka, weka kiasi, pesa itahamishwa Bank → Petty Cash. Hii ni Fund Transfer, sio Expenditure.</p></div>';
+h += '<div class="C"><label>1. Toka Bank Gani? (Bank zote ulizoweka)</label><select id="pcBank">' + bankOpt() + '</select>';
+h += '<label>2. Kiasi cha Kuhamisha</label><input id="pcTransferAmt" type="number" placeholder="Mf: 500000">';
+h += '<label>3. Maelezo / Sababu</label><input id="pcTransferNote" placeholder="Mf: Petty Cash ya Wiki, ya Wagonjwa">';
+h += '<button class="G" onclick="addPettyTransfer()">⬇ HAMISHA KWENDA PETTY CASH</button> <button class="B" onclick="show(\'petty\')">➡ NENDA KWA CASHIER</button></div>';
+h += '<div class="C"><h4>Historia ya Transfer - Bank → Petty Cash</h4>';
+h += tbl(['Tarehe', 'Kutoka Bank', 'Maelezo', 'Kiasi'], (DB.pettyTransfer || []).map(function(x){ return '<tr><td>' + x.date + '</td><td>' + esc(x.bank) + '</td><td>' + esc(x.note || '') + '</td><td>+' + F(x.amt) + '</td></tr>'; }));
+h += '</div>';
+}
 if(p === 'petty'){
 var bal = calcPettyBalance();
-var transfers = DB.pettyTransfer || [];
 var spends = DB.pettySpend || [];
+var transfers = DB.pettyTransfer || [];
+var mode = window._pcMode || 'daily';
 var todayStr = today();
-var dayT = 0, dayS = 0, openBal = 0;
-transfers.forEach(function(x){ if(x.date === todayStr) dayT += Number(x.amt); if(x.date < todayStr) openBal += Number(x.amt); });
-spends.forEach(function(x){ if(x.date === todayStr) dayS += Number(x.amt); if(x.date < todayStr) openBal -= Number(x.amt); });
-var closeBal = openBal + dayT - dayS;
-h = '<div class="C"><h3>6 Petty Cash (PC) - Ka-Party Kanakojitegemea</h3>';
-h += '<p>Balance ya Petty Cash Sasa: <b style="font-size:20px;color:#16a34a">' + F(bal) + '</b></p></div>';
-h += '<div class="C" style="background:#fefce8;border:2px solid #f59e0b"><h4>📅 DAILY PETTY CASH CONTROL - Leo: ' + todayStr + '</h4>';
-h += '<p>Opening (Asubuhi): <b>' + F(openBal) + '</b> | Pokea Leo: <b style="color:green">+' + F(dayT) + '</b> | Tumia Leo: <b style="color:red">-' + F(dayS) + '</b> | <b>Closing (Jioni): ' + F(closeBal) + '</b></p>';
-h += '<label>Cash Mkononi Jioni - Hesabu Uliyonayo</label><input id="pcPhysical" type="number" placeholder="Mf: 470000"><button class="B" onclick="checkPettyDaily()">🔍 LINGANISHA NA SYSTEM</button> <button class="G" onclick="closePettyDay()">🔒 FUNGA SIKU YA LEO</button><div id="pcDailyMsg"></div>';
-h += '<p style="font-size:12px">Kila jioni Cashier ahesabu pesa mkononi, aiingize hapa, mfumo utamwambia kama imelingana au kuna upungufu.</p>';
-h += tbl(['Tarehe', 'Opening', 'Pokea', 'Tumia', 'Closing'], (DB.pettyDaily || []).map(function(x){ return '<tr><td>' + x.date + '</td><td>' + F(x.opening) + '</td><td>' + F(x.received) + '</td><td>' + F(x.spent) + '</td><td>' + F(x.closing) + '</td></tr>'; }));
+var monthStr = todayStr.slice(0, 7);
+var openBal = 0, periodT = 0, periodS = 0;
+if(mode === 'daily'){
+transfers.forEach(function(x){ if(x.date === todayStr) periodT += Number(x.amt); if(x.date < todayStr) openBal += Number(x.amt); });
+spends.forEach(function(x){ if(x.date === todayStr) periodS += Number(x.amt); if(x.date < todayStr) openBal -= Number(x.amt); });
+} else {
+transfers.forEach(function(x){ if(x.date.slice(0,7) === monthStr) periodT += Number(x.amt); if(x.date.slice(0,7) < monthStr) openBal += Number(x.amt); });
+spends.forEach(function(x){ if(x.date.slice(0,7) === monthStr) periodS += Number(x.amt); if(x.date.slice(0,7) < monthStr) openBal -= Number(x.amt); });
+}
+var closeBal = openBal + periodT - periodS;
+h = '<div class="C"><h3>🧾 PETTY CASH - CASHIER - Fanya Malipo Kwa Kila Mgonjwa</h3>';
+h += '<p>Balance ya Petty Cash Sasa: <b style="font-size:20px;color:#16a34a">' + F(bal) + '</b> | <button class="B" onclick="show(\'transferpc\')" style="background:#facc15;color:#000">💰 Mhasibu - Transfer Pesa Hapa</button></p></div>';
+h += '<div class="C" style="background:#fefce8;border:2px solid #f59e0b"><h4>📅 CASH CONTROL - Chagua: <button class="B" onclick="setPcMode(\'daily\')" style="background:' + (mode === 'daily' ? '#16a34a' : '#2563eb') + '">📅 DAILY</button> <button class="B" onclick="setPcMode(\'monthly\')" style="background:' + (mode === 'monthly' ? '#16a34a' : '#2563eb') + '">📆 MONTHLY</button></h4>';
+h += '<p>' + (mode === 'daily' ? 'Leo: ' + todayStr : 'Mwezi: ' + monthStr) + ' | Opening: <b>' + F(openBal) + '</b> | Pokea: <b style="color:green">+' + F(periodT) + '</b> | Tumia: <b style="color:red">-' + F(periodS) + '</b> | <b>Closing: ' + F(closeBal) + '</b></p>';
+h += '<label>Cash Mkononi - Hesabu Uliyonayo</label><input id="pcPhysical" type="number" placeholder="Mf: 470000"><button class="B" onclick="checkPettyDaily()">🔍 LINGANISHA NA SYSTEM</button> <button class="G" onclick="closePettyDay()">🔒 FUNGA ' + (mode === 'daily' ? 'SIKU' : 'MWEZI') + '</button><div id="pcDailyMsg"></div>';
+h += tbl(['Tarehe', 'Opening', 'Pokea', 'Tumia', 'Closing'], (DB.pettyDaily || []).map(function(x){ return '<tr><td>' + x.date + ' (' + (x.mode || 'daily') + ')</td><td>' + F(x.opening) + '</td><td>' + F(x.received) + '</td><td>' + F(x.spent) + '</td><td>' + F(x.closing) + '</td></tr>'; }));
 h += '</div>';
 h += '<div class="flex">';
-h += '<div class="C"><h4>1️⃣ MHASIBU - Pokea Hela Kutoka Bank</h4><label>Toka Bank Gani?</label><select id="pcBank">' + bankOpt() + '</select><input id="pcTransferAmt" type="number" placeholder="Kiasi - mf: 500000"><input id="pcTransferNote" placeholder="Maelezo - mf: Petty Cash ya Wiki"><button class="G" onclick="addPettyTransfer()">⬇ Pokea Kwenye Petty Cash</button>';
-h += tbl(['Tarehe', 'Kutoka Bank', 'Kiasi'], transfers.map(function(x){ return '<tr><td>' + x.date + '</td><td>' + esc(x.bank) + '</td><td>+' + F(x.amt) + '</td></tr>'; }));
-h += '</div>';
-h += '<div class="C"><h4>2️⃣ CASHIER - Tumia Balance Kulipa</h4><input id="pettyDesc" placeholder="Maelezo - mf: Chai, Kalamu"><input id="pettyAmt" type="number" placeholder="Kiasi"><input id="pettyTo" placeholder="Amelipwa Nani?"><button class="G" onclick="addPettySpend()">💸 LIPA KUTOKA PC</button><button class="B" onclick="printPetty()">🖨 PRINT PC REPORT</button>';
-h += tbl(['Tarehe', 'Maelezo', 'Kwa', 'Kiasi'], spends.map(function(x){ return '<tr><td>' + x.date + '</td><td>' + esc(x.desc) + '</td><td>' + esc(x.to) + '</td><td>-' + F(x.amt) + '</td></tr>'; }));
+h += '<div class="C" style="border:2px solid #16a34a"><h4>🧾 CASHIER - Fanya Malipo Kwa Mgonjwa</h4>';
+h += '<label>1. Jina la Mgonjwa</label><input id="pcPatient" placeholder="Mf: Juma Kabume">';
+h += '<label>2. File No / Namba ya Mgonjwa</label><input id="pcFileNo" placeholder="Mf: FILE-001">';
+h += '<label>3. Malipo Gani? (Dawa, Lab, Usafiri...)</label><input id="pettyDesc" placeholder="Mf: Dawa, Kipimo, Chai">';
+h += '<label>4. Kiasi</label><input id="pettyAmt" type="number" placeholder="Mf: 20000">';
+h += '<label>5. Amelipwa Nani? (Pharmacy, Lab...)</label><input id="pettyTo" placeholder="Mf: Pharmacy">';
+h += '<button class="G" onclick="addPettySpend()">💸 FANYA MALIPO</button> <button class="B" onclick="printPetty()">🖨 PRINT PC REPORT</button>';
+h += '<p style="font-size:12px">Baada ya kulipa, bonyeza 🖨 kwenye orodha hapa chini ku-print receipt ya mgonjwa huyo.</p></div>';
+h += '<div class="C"><h4>Orodha ya Malipo - Kila Mgonjwa</h4>';
+h += tbl(['Tarehe', 'Mgonjwa', 'File', 'Malipo', 'Kiasi', 'Print'], spends.map(function(x, i){ return '<tr><td>' + x.date + '</td><td>' + esc(x.patient || '-') + '</td><td>' + esc(x.fileNo || '-') + '</td><td>' + esc(x.desc) + '</td><td>-' + F(x.amt) + '</td><td><button class="B" onclick="printPettyReceipt(' + i + ')">🖨</button></td></tr>'; }));
 h += '</div></div>';
-h += '<div class="C"><p><b>Balance = Transfer zote - Matumizi yote = ' + F(bal) + '</b></p><p style="font-size:12px">Kuepusha Double Entry: Transfer HAIHESABIWI kama Expenditure kwenye Report. Expenditure ya kweli ni ile Cashier anayolipa tu.</p></div>';
 }
 if(p === 'whtpage'){
-h = '<div class="C"><h3>🧾 Withholding (WHT) - Kutoka PV</h3><p>WHT unamkata Supplier unapomnunulia. Hapa ndio orodha yake yote.</p>';
+h = '<div class="C"><h3>🧾 Withholding (WHT) - Kutoka PV</h3>';
 h += tbl(['Supplier', 'PV', 'Gross', 'WHT', 'Net'], DB.wht.map(function(x){ return '<tr><td>' + esc(x.supplier) + '</td><td>' + esc(x.pvNo || '') + '</td><td>' + F(x.gross) + '</td><td>' + F(x.whtAmt) + '</td><td>' + F(x.net) + '</td></tr>'; }));
 h += '<p>Jumla WHT: <b>' + F(c.twht) + '</b></p></div>';
 }
 if(p === 'nssfpage'){
-h = '<div class="C"><h3>🟢 NSSF Export - Kwa Portal</h3><p>Pakua CSV uende kuiweka kwenye Portal ya NSSF.</p><button class="G" onclick="exportNSSF()">⬇ PAKUA NSSF CSV</button><button class="B" onclick="downloadPayrollTemplate()">⬇ TEMPLATE</button></div>';
+h = '<div class="C"><h3>🟢 NSSF Export - Kwa Portal</h3><button class="G" onclick="exportNSSF()">⬇ PAKUA NSSF CSV</button><button class="B" onclick="downloadPayrollTemplate()">⬇ TEMPLATE</button></div>';
 h += '<div class="C">' + tbl(['Jina', 'NSSF No', 'Gross', 'NSSF'], DB.pay.map(function(x){ return '<tr><td>' + esc(fullName(x)) + '</td><td>' + esc(x.nssfNo || '') + '</td><td>' + F(x.gross) + '</td><td>' + F(x.nssf) + '</td></tr>'; })) + '</div>';
 }
 if(p === 'slippage'){
@@ -427,7 +441,6 @@ if(p === 'bank'){
 var sb = window._selBank || 0;
 var br = DB.bankAccounts.length ? calcBank(sb) : { sysBal: 0, bankBal: 0, diff: 0 };
 h = '<div class="C"><h3>🏦 3 Reconciliation - Bank Recon</h3>';
-h += '<p style="font-size:13px">Linganisha Bank Statement na Mfumo - Kushoto MFUMO, Kulia BANK STATEMENT.</p>';
 h += '<label>Chagua Bank</label><select id="bankSel" onchange="changeBankSel()">' + bankOpt() + '</select>';
 h += '<div style="background:#eff6ff;padding:8px;border-radius:8px"><label>Hauna Bank? Weka hapa hapa:</label><input id="baBank2" placeholder="Jina la Bank - CRDB"><input id="baShort2" placeholder="Kifupi - CRDB"><input id="baAcc2" placeholder="Acc No"><button class="G" onclick="addBankAcc2()">➕ WEKA BANK HAPA</button></div>';
 if(DB.bankAccounts.length){
@@ -462,6 +475,7 @@ if(p === 'search') doSearch();
 }
 function setBankTab(t){ window._bankTab = t; show('bankacc'); }
 function changeBankSel(){ window._selBank = Number(val('bankSel')); show('bank'); }
+function setPcMode(m){ window._pcMode = m; show('petty'); }
 function addBankAcc2(){
 var b = val('baBank2'), sh = val('baShort2').toUpperCase(), a = val('baAcc2');
 if(!b || !sh || !a){ alert('Jaza Bank, Kifupi, Acc No'); return; }
@@ -533,47 +547,68 @@ if(!amt){ alert('Weka Kiasi'); return; }
 if(!DB.pettyTransfer) DB.pettyTransfer = [];
 DB.pettyTransfer.push({ bank: b.short, bankIdx: bi, amt: amt, note: val('pcTransferNote'), date: today() });
 DB.exp.push({ type: 'Petty Cash Transfer', purp: 'Fund Transfer: ' + b.short + ' → Petty Cash - ' + val('pcTransferNote'), amt: amt, fromPettyTransfer: true, bankIdx: bi });
-save(); show('petty'); alert('Pesa ' + F(amt) + ' imepokelewa kwenye Petty Cash kutoka ' + b.short);
+save(); show('transferpc'); alert('Pesa ' + F(amt) + ' imehamishwa kutoka ' + b.short + ' kwenda Petty Cash!');
 }
 function addPettySpend(){
-var bal = calcPettyBalance(), amt = num('pettyAmt'), desc = val('pettyDesc');
-if(!desc || !amt){ alert('Weka Maelezo na Kiasi'); return; }
+var bal = calcPettyBalance(), amt = num('pettyAmt'), desc = val('pettyDesc'), pat = val('pcPatient');
+if(!desc || !amt){ alert('Weka Malipo na Kiasi'); return; }
+if(!pat){ alert('Weka Jina la Mgonjwa'); return; }
 if(amt > bal){ alert('Balance haitoshi! Balance ni ' + F(bal)); return; }
 if(!DB.pettySpend) DB.pettySpend = [];
-DB.pettySpend.push({ desc: desc, amt: amt, to: val('pettyTo'), date: today() });
-DB.exp.push({ type: 'Petty Cash Expense', purp: 'PC: ' + desc + ' - Kwa ' + val('pettyTo'), amt: amt, fromPettySpend: true });
+var idx = DB.pettySpend.length;
+DB.pettySpend.push({ patient: pat, fileNo: val('pcFileNo'), desc: desc, amt: amt, to: val('pettyTo'), date: today() });
+DB.exp.push({ type: 'Petty Cash Expense', purp: 'PC: ' + desc + ' - Mgonjwa ' + pat + ' (' + val('pcFileNo') + ') - Kwa ' + val('pettyTo'), amt: amt, fromPettySpend: true });
 save(); show('petty');
+if(confirm('Malipo yamefanyika! Unataka ku-PRINT receipt ya mgonjwa huyu?')) printPettyReceipt(idx);
 }
 function addPetty(){ addPettySpend(); }
 function printPetty(){
 var bal = calcPettyBalance();
-var html = '<div class="doc"><h3>PETTY CASH REPORT - FY ' + DB.fy + '</h3><p>Balance: ' + F(bal) + '</p>';
+var mode = window._pcMode || 'daily';
+var html = '<div class="doc"><h3>PETTY CASH REPORT - ' + (mode === 'daily' ? 'DAILY ' + today() : 'MONTHLY ' + today().slice(0,7)) + ' - FY ' + DB.fy + '</h3><p>Balance: ' + F(bal) + '</p>';
 html += '<h4>Transfer Kutoka Bank</h4>' + tbl(['Tarehe', 'Bank', 'Kiasi'], (DB.pettyTransfer || []).map(function(x){ return '<tr><td>' + x.date + '</td><td>' + esc(x.bank) + '</td><td>' + F(x.amt) + '</td></tr>'; }));
-html += '<h4>Matumizi ya Cashier</h4>' + tbl(['Tarehe', 'Maelezo', 'Kiasi'], (DB.pettySpend || []).map(function(x){ return '<tr><td>' + x.date + '</td><td>' + esc(x.desc) + '</td><td>' + F(x.amt) + '</td></tr>'; }));
+html += '<h4>Malipo ya Wagonjwa - Cashier</h4>' + tbl(['Tarehe', 'Mgonjwa', 'File', 'Malipo', 'Kiasi'], (DB.pettySpend || []).map(function(x){ return '<tr><td>' + x.date + '</td><td>' + esc(x.patient || '-') + '</td><td>' + esc(x.fileNo || '-') + '</td><td>' + esc(x.desc) + '</td><td>' + F(x.amt) + '</td></tr>'; }));
 html += sigHTML() + '</div>';
 printDoc(html);
 }
+function printPettyReceipt(i){
+var x = DB.pettySpend[i];
+if(!x) return;
+printDoc('<div class="doc"><h3>PETTY CASH RECEIPT - PC-' + (i + 1) + '</h3><p>Tarehe: ' + x.date + '</p><p>Mgonjwa: <b>' + esc(x.patient || '-') + '</b></p><p>File No: ' + esc(x.fileNo || '-') + '</p><p>Malipo: ' + esc(x.desc) + '</p><p>Amelipwa: ' + esc(x.to || '-') + '</p><p>Kiasi: <b>' + F(x.amt) + '</b></p>' + sigHTML() + '</div>');
+}
 function checkPettyDaily(){
 var phys = num('pcPhysical');
-var todayStr = today();
-var openBal = 0, dayT = 0, dayS = 0;
-(DB.pettyTransfer || []).forEach(function(x){ if(x.date === todayStr) dayT += Number(x.amt); if(x.date < todayStr) openBal += Number(x.amt); });
-(DB.pettySpend || []).forEach(function(x){ if(x.date === todayStr) dayS += Number(x.amt); if(x.date < todayStr) openBal -= Number(x.amt); });
-var sys = openBal + dayT - dayS;
+var mode = window._pcMode || 'daily';
+var todayStr = today(), monthStr = todayStr.slice(0,7);
+var openBal = 0, periodT = 0, periodS = 0;
+if(mode === 'daily'){
+(DB.pettyTransfer || []).forEach(function(x){ if(x.date === todayStr) periodT += Number(x.amt); if(x.date < todayStr) openBal += Number(x.amt); });
+(DB.pettySpend || []).forEach(function(x){ if(x.date === todayStr) periodS += Number(x.amt); if(x.date < todayStr) openBal -= Number(x.amt); });
+} else {
+(DB.pettyTransfer || []).forEach(function(x){ if(x.date.slice(0,7) === monthStr) periodT += Number(x.amt); if(x.date.slice(0,7) < monthStr) openBal += Number(x.amt); });
+(DB.pettySpend || []).forEach(function(x){ if(x.date.slice(0,7) === monthStr) periodS += Number(x.amt); if(x.date.slice(0,7) < monthStr) openBal -= Number(x.amt); });
+}
+var sys = openBal + periodT - periodS;
 var diff = phys - sys;
 var el = document.getElementById('pcDailyMsg');
 if(diff === 0) el.innerHTML = '<p style="color:green"><b>✅ IMELINGANA! System ' + F(sys) + ' = Mkononi ' + F(phys) + '</b></p>';
-else el.innerHTML = '<p style="color:red"><b>⚠ TOFAUTI: ' + F(diff) + ' - System ' + F(sys) + ' lakini Mkononi ' + F(phys) + '. Tafuta tofauti kabla hujafunga siku.</b></p>';
+else el.innerHTML = '<p style="color:red"><b>⚠ TOFAUTI: ' + F(diff) + ' - System ' + F(sys) + ' lakini Mkononi ' + F(phys) + '</b></p>';
 }
 function closePettyDay(){
-var todayStr = today();
-var openBal = 0, dayT = 0, dayS = 0;
-(DB.pettyTransfer || []).forEach(function(x){ if(x.date === todayStr) dayT += Number(x.amt); if(x.date < todayStr) openBal += Number(x.amt); });
-(DB.pettySpend || []).forEach(function(x){ if(x.date === todayStr) dayS += Number(x.amt); if(x.date < todayStr) openBal -= Number(x.amt); });
-var closeBal = openBal + dayT - dayS;
+var mode = window._pcMode || 'daily';
+var todayStr = today(), monthStr = todayStr.slice(0,7);
+var openBal = 0, periodT = 0, periodS = 0;
+if(mode === 'daily'){
+(DB.pettyTransfer || []).forEach(function(x){ if(x.date === todayStr) periodT += Number(x.amt); if(x.date < todayStr) openBal += Number(x.amt); });
+(DB.pettySpend || []).forEach(function(x){ if(x.date === todayStr) periodS += Number(x.amt); if(x.date < todayStr) openBal -= Number(x.amt); });
+} else {
+(DB.pettyTransfer || []).forEach(function(x){ if(x.date.slice(0,7) === monthStr) periodT += Number(x.amt); if(x.date.slice(0,7) < monthStr) openBal += Number(x.amt); });
+(DB.pettySpend || []).forEach(function(x){ if(x.date.slice(0,7) === monthStr) periodS += Number(x.amt); if(x.date.slice(0,7) < monthStr) openBal -= Number(x.amt); });
+}
+var closeBal = openBal + periodT + periodS * -1;
 if(!DB.pettyDaily) DB.pettyDaily = [];
-DB.pettyDaily.push({ date: todayStr, opening: openBal, received: dayT, spent: dayS, closing: closeBal, physical: num('pcPhysical') });
-save(); alert('✅ SIKU IMEFUNGWA! Closing: ' + F(closeBal) + ' itakuwa Opening ya kesho.');
+DB.pettyDaily.push({ date: mode === 'daily' ? todayStr : monthStr, mode: mode, opening: openBal, received: periodT, spent: periodS, closing: closeBal, physical: num('pcPhysical') });
+save(); alert('✅ ' + (mode === 'daily' ? 'SIKU' : 'MWEZI') + ' IMEFUNGWA! Closing: ' + F(closeBal));
 show('petty');
 }
 function doSearch(){
