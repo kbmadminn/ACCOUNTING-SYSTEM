@@ -33,6 +33,9 @@ th, td { border: 1px solid #ddd; padding: 8px; font-size: 14px; text-align: left
 #printArea { display: none; }
 .msgMine { background: #dcfce7; padding: 8px; border-radius: 8px; margin: 5px 0; text-align: right; }
 .msgOther { background: #eff6ff; padding: 8px; border-radius: 8px; margin: 5px 0; }
+.dutyBox { display: flex; flex-wrap: wrap; gap: 8px; }
+.dutyBox label { background: #eff6ff; padding: 8px 10px; border-radius: 8px; font-size: 13px; cursor: pointer; }
+.dutyBox label input { width: auto; margin-right: 5px; }
 @media (max-width: 750px) { .layout { flex-direction: column; } .sidebar { width: 100%; position: static; } .loginWrap { flex-direction: column; } }
 @media print { body * { visibility: hidden; } #printArea { display: block !important; } #printArea, #printArea * { visibility: visible; } #printArea { position: absolute; left: 0; top: 0; width: 100%; } }
 </style>
@@ -144,8 +147,36 @@ DB.chart.push({kind:'Income', name:'Ada ya Huduma'});
 DB.chart.push({kind:'Income', name:'Kodi ya Nyumba'});
 DB.chart.push({kind:'Income', name:'Nyingine'});
 }
-if(!DB.users) DB.users = [{u:'admin', p:'1234', role:'Admin', name:'Admin'}];
+if(!DB.users) DB.users = [{u:'admin', p:'1234', role:'Admin', name:'Admin', duties:[]}];
 var CUR = null, saveTimer = null;
+var ALL_DUTIES = [
+{ key: 'petty', label: '🧾 Petty Cash - Cashier' },
+{ key: 'transferpc', label: '💰 Transfer PettyCash' },
+{ key: 'bank', label: '🏦 Bank Recon' },
+{ key: 'bankacc', label: '🏦 Bank & Accounts' },
+{ key: 'pay', label: '👥 Payroll' },
+{ key: 'vou', label: '💸 PV + WHT' },
+{ key: 'inc', label: '➕ Income' },
+{ key: 'exp', label: '➖ Expenditure' },
+{ key: 'inv', label: '🧾 Invoice' },
+{ key: 'rcp', label: '🧾 Receipt' },
+{ key: 'bud', label: '📊 Budget' },
+{ key: 'ast', label: '📦 Asset' },
+{ key: 'reportbuilder', label: '📋 TENGEZA REPORT' },
+{ key: 'deadline', label: '🔔 Deadline' },
+{ key: 'sms', label: '💬 Ujumbe' },
+{ key: 'search', label: '🔍 Search' },
+{ key: 'whtpage', label: '🧾 WHT' },
+{ key: 'nssfpage', label: '🟢 NSSF' },
+{ key: 'slippage', label: '🧾 Salary Slip' },
+{ key: 'forecast', label: '🔮 Forecast' },
+{ key: 'close', label: '🔒 Funga Hesabu' },
+{ key: 'adjust', label: '4 Adjustment' }
+];
+function dutyLabel(k){
+for(var i = 0; i < ALL_DUTIES.length; i++){ if(ALL_DUTIES[i].key === k) return ALL_DUTIES[i].label; }
+return k;
+}
 function save(){
 localStorage.setItem('MFUMO_V2', JSON.stringify(DB));
 clearTimeout(saveTimer);
@@ -266,13 +297,23 @@ html += '<tr><td>' + esc(x.cat || '-') + ' - ' + esc(x.cls || '-') + '</td><td>P
 html += '<tr><td><b>TOTAL</b></td><td></td><td><b>' + F(x.amt) + '</b></td><td></td></tr></table>';
 return html;
 }
+function getMyDuties(){
+if(!CUR) return [];
+if(CUR.role === 'Admin') return ALL_DUTIES.map(function(d){ return d.key; });
+if(CUR.duties && CUR.duties.length) return CUR.duties;
+if(CUR.role === 'Cashier') return ['petty','sms'];
+if(CUR.role === 'Mhasibu') return ['bank','bankacc','pay','vou','inc','exp','bud','transferpc','petty','deadline','sms','reportbuilder'];
+if(CUR.role === 'Katibu') return ['inv','rcp','sms','deadline','search'];
+if(CUR.role === 'Mkaguzi') return ['reportbuilder','bank','search','deadline'];
+if(CUR.role === 'Manager') return ['reportbuilder','petty','deadline','sms'];
+return [];
+}
 function canAccess(p){
-var role = (CUR && CUR.role) ? CUR.role : 'Admin';
-if(role === 'Admin') return true;
-if(role === 'Cashier') return ['home','petty','changepass','sms'].indexOf(p) !== -1;
-if(role === 'Manager') return ['home','petty','deadline','reportbuilder','changepass','sms'].indexOf(p) !== -1;
-if(role === 'Mhasibu') return p !== 'users';
-return true;
+if(!CUR) return true;
+if(CUR.role === 'Admin') return true;
+if(p === 'home' || p === 'changepass' || p === 'sms') return true;
+var d = getMyDuties();
+return d.indexOf(p) !== -1;
 }
  function ingia(){
 var u = val('u').toLowerCase(), p = val('p'), f = null;
@@ -292,26 +333,10 @@ renderMenu(); show('home'); setTimeout(function(){ updateBell(); updateMsgCount(
 }
 function toka(){ localStorage.removeItem('SES2'); location.reload(); }
 function renderMenu(){
-var role = (CUR && CUR.role) ? CUR.role : 'Admin';
-var h = '<div style="color:#fff;font-size:12px;text-align:center">Umeingia kama: <b>' + esc(CUR.name) + '</b><br>Role: <b>' + role + '</b></div><br>';
+var h = '<div style="color:#fff;font-size:12px;text-align:center">Umeingia kama: <b>' + esc(CUR.name) + '</b><br>Role: <b>' + CUR.role + '</b><br><small>Majukumu: ' + (CUR.role === 'Admin' ? 'YOTE' : getMyDuties().map(function(k){ return dutyLabel(k); }).join(', ')) + '</small></div><br>';
 function btn(p, icon, label){ h += '<button class="sbtn" onclick="show(\'' + p + '\')">' + icon + ' ' + label + '</button>'; }
 btn('home', '🏠', 'Home');
-if(role === 'Cashier'){
-btn('petty', '🧾', 'Petty Cash (PC) - Cashier');
-btn('sms', '💬', 'Ujumbe - Mjulishe Admin');
-btn('changepass', '🔐', 'Change Password');
-document.getElementById('sideMenu').innerHTML = h;
-return;
-}
-if(role === 'Manager'){
-btn('petty', '🧾', 'Petty Cash');
-btn('deadline', '🔔', 'Deadline');
-btn('reportbuilder', '📋', 'TENGEZA REPORT');
-btn('sms', '💬', 'Ujumbe');
-btn('changepass', '🔐', 'Change Password');
-document.getElementById('sideMenu').innerHTML = h;
-return;
-}
+if(CUR.role === 'Admin'){
 btn('deadline', '🔔', 'Deadline');
 btn('sms', '💬', 'Ujumbe - Tuma / Reply');
 btn('bankacc', '🏦', 'Bank & Accounts');
@@ -329,16 +354,25 @@ btn('close', '🔒', 'Funga Hesabu');
 h += '<div style="color:#facc15;font-size:12px;font-weight:bold;padding:8px 5px">ZINGINE MUHIMU</div>';
 btn('transferpc', '💰', 'TRANSFER PETTYCASH - Mhasibu');
 btn('petty', '🧾', 'Petty Cash (PC) - Cashier');
-btn('search', '🔍', 'Search - Tafuta Document');
+btn('search', '🔍', 'Search');
 btn('adjust', '4', 'Adjustment');
-btn('whtpage', '🧾', 'Withholding (WHT)');
-btn('nssfpage', '🟢', 'NSSF Export - Kwa Portal');
-btn('slippage', '🧾', 'Salary Slip za Watumishi');
+btn('whtpage', '🧾', 'WHT');
+btn('nssfpage', '🟢', 'NSSF');
+btn('slippage', '🧾', 'Salary Slip');
 btn('forecast', '🔮', 'Forecast');
 btn('changepass', '🔐', 'Change Password');
-if(role === 'Admin'){
-btn('users', '👥', 'Users - Admin Tu');
+btn('users', '👥', 'Users + Majukumu - Admin Tu');
+document.getElementById('sideMenu').innerHTML = h;
+return;
 }
+var duties = getMyDuties();
+ALL_DUTIES.forEach(function(d){
+if(duties.indexOf(d.key) !== -1){
+h += '<button class="sbtn" onclick="show(\'' + d.key + '\')">' + d.label + '</button>';
+}
+});
+h += '<button class="sbtn" onclick="show(\'changepass\')">🔐 Change Password</button>';
+if(CUR.role === 'Admin') h += '<button class="sbtn" onclick="show(\'users\')">👥 Users - Admin Tu</button>';
 document.getElementById('sideMenu').innerHTML = h;
 }
 var WHT_TYPES = ['Goods Supply', 'Services', 'Rent', 'Professional Fees', 'Commission', 'Nyingine'];
@@ -353,11 +387,34 @@ var n = 0;
 DB.messages.forEach(function(m){ if(m.to === CUR.u && !m.read) n++; });
 var el = document.getElementById('msgCount'); if(el) el.innerText = n;
 }
+function autoDutiesForRole(role){
+if(role === 'Cashier') return ['petty','sms'];
+if(role === 'Mhasibu') return ['bank','bankacc','pay','vou','inc','exp','bud','transferpc','petty','deadline','sms','reportbuilder'];
+if(role === 'Katibu') return ['inv','rcp','sms','deadline','search'];
+if(role === 'Mkaguzi') return ['reportbuilder','bank','search','deadline','sms'];
+if(role === 'Manager') return ['reportbuilder','petty','deadline','sms'];
+return [];
+}
+function dutiesHTML(prefix){
+var html = '<div class="dutyBox">';
+ALL_DUTIES.forEach(function(d){
+html += '<label><input type="checkbox" class="' + prefix + '" value="' + d.key + '"> ' + d.label + '</label>';
+});
+html += '</div>';
+return html;
+}
+function getCheckedDuties(cls){
+var els = document.querySelectorAll('.' + cls + ':checked');
+var out = [];
+els.forEach(function(e){ out.push(e.value); });
+return out;
+}
 function show(p){
-if(CUR && !canAccess(p)){ alert('Huna Access ya ukurasa huu! Role yako ni ' + CUR.role); show('home'); return; }
+if(CUR && !canAccess(p)){ alert('Huna Access! Admin amekupa Majukumu: ' + getMyDuties().map(function(k){ return dutyLabel(k); }).join(', ')); show('home'); return; }
 var h = '', c = calc();
 if(p === 'home'){
 h = '<div class="C"><h3>🏠 DASHBOARD - FY ' + DB.fy + '</h3><p>Karibu <b>' + esc(CUR.name) + '</b> - Role: <b>' + CUR.role + '</b></p>';
+h += '<p><b>Majukumu Yangu:</b> ' + (CUR.role === 'Admin' ? 'YOTE' : getMyDuties().map(function(k){ return dutyLabel(k); }).join(' | ')) + '</p>';
 h += '<p>Income: <b>' + F(c.ti) + '</b> | Expenditure: <b>' + F(c.te) + '</b> | Payroll: <b>' + F(c.tp) + '</b> | Profit: <b>' + F(c.profit) + '</b></p>';
 h += '<p>WHT: <b>' + F(c.twht) + '</b> | PAYE: <b>' + F(c.tpaye) + '</b> | Petty Cash Balance: <b>' + F(calcPettyBalance()) + '</b></p>';
 h += '<button class="B" onclick="show(\'transferpc\')" style="background:#facc15;color:#000">💰 TRANSFER PETTYCASH</button> <button class="G" onclick="show(\'petty\')">🧾 PETTY CASH - Cashier</button> ';
@@ -390,7 +447,7 @@ var others = DB.users.filter(function(u){ return u.u !== CUR.u; });
 var myMsgs = DB.messages.filter(function(m){ return m.from === CUR.u || m.to === CUR.u; });
 myMsgs.sort(function(a,b){ return (a.time || 0) - (b.time || 0); });
 h = '<div class="C"><h3>💬 UJUMBE - User ↔ Admin - Kila Mtu Anaweza Reply</h3>';
-h += '<p>Umeingia kama <b>' + esc(CUR.name) + ' (' + CUR.role + ')</b> - Chagua unayemtumia, andika, tuma. Ukipokea ujumbe, bonyeza Reply.</p></div>';
+h += '<p>Umeingia kama <b>' + esc(CUR.name) + ' (' + CUR.role + ')</b></p></div>';
 h += '<div class="flex">';
 h += '<div class="C"><h4>✍️ Tuma Ujumbe Mpya</h4>';
 h += '<label>Mtumia Nani?</label><select id="msgTo">' + others.map(function(u){ return '<option value="' + u.u + '">' + esc(u.name) + ' (' + u.role + ') - ' + esc(u.u) + '</option>'; }).join('') + '</select>';
@@ -400,7 +457,7 @@ h += '<button class="G" onclick="sendInternalMsg()">💬 TUMA NDANI YA MFUMO</bu
 h += '<label>Namba ya Simu (kama unataka pia SMS nje)</label><input id="smsTo" placeholder="0755123456">';
 h += '<button class="B" onclick="sendSMS()">📱 TUMA KWA SMS</button> <button class="B" style="background:#25D366" onclick="sendWhatsApp()">💚 WHATSAPP</button></div>';
 h += '<div class="C"><h4>💬 Mazungumzo Yangu - Bonyeza Reply</h4>';
-if(!myMsgs.length) h += '<p>Hakuna ujumbe bado. Tuma ujumbe wa kwanza.</p>';
+if(!myMsgs.length) h += '<p>Hakuna ujumbe bado.</p>';
 myMsgs.forEach(function(m, idx){
 var gi = DB.messages.indexOf(m);
 var isMine = m.from === CUR.u;
@@ -414,8 +471,19 @@ if(p === 'search'){
 h = '<div class="C"><h3>🔍 Search - Tafuta Document</h3><input id="searchTxt" placeholder="Andika neno - mf: Kamutwe, PV-CRDB, Dawa" oninput="doSearch()"><div id="searchResult"></div></div>';
 }
 if(p === 'users'){
-h = '<div class="C"><h3>👥 USERS - Admin Tu</h3><input id="nuName" placeholder="Jina Kamili"><input id="nuUser" placeholder="Username"><input id="nuPass" placeholder="Password"><select id="nuRole"><option>Mhasibu</option><option>Cashier</option><option>Manager</option><option>Admin</option></select><button class="G" onclick="addUser()">➕ ONGEZA USER</button></div>';
-h += '<div class="C">' + tbl(['Jina', 'Username', 'Role', 'X'], DB.users.map(function(x, i){ return '<tr><td>' + esc(x.name) + '</td><td>' + esc(x.u) + '</td><td>' + x.role + '</td><td>' + (x.u === 'admin' ? '' : '<button class="R" onclick="delOne(\'users\',' + i + ',\'users\')">X</button>') + '</td></tr>'; })) + '</div>';
+h = '<div class="C"><h3>👥 USERS + MAJUKUMU - Admin Tu Anachambua</h3>';
+h += '<p style="font-size:13px">Admin: Chagua Role, halafu tick Majukumu unayompa huyo User. Mf: Cashier tick Petty Cash tu. Mhasibu tick Bank Recon, Payroll, PV. Katibu tick Invoice, Receipt. Mkaguzi tick Report tu.</p>';
+h += '<label>Jina Kamili</label><input id="nuName" placeholder="Jina Kamili">';
+h += '<label>Username</label><input id="nuUser" placeholder="Username">';
+h += '<label>Password</label><input id="nuPass" placeholder="Password">';
+h += '<label>Role - Chagua</label><select id="nuRole" onchange="autoTickDuties()"><option>Mhasibu</option><option>Cashier</option><option>Katibu</option><option>Mkaguzi</option><option>Manager</option><option>Admin</option></select>';
+h += '<label>Majukumu - Tick Anayopewa (Unaweza kubadilisha)</label><div id="newDutiesBox">' + dutiesHTML('newDuty') + '</div>';
+h += '<button class="G" onclick="addUser()">➕ ONGEZA USER + MAJUKUMU</button></div>';
+h += '<div class="C"><h4>Watumishi Wote</h4>' + tbl(['Jina', 'Username', 'Role', 'Majukumu', 'Badilisha', 'X'], DB.users.map(function(x, i){
+var dstr = (x.role === 'Admin' ? 'YOTE' : (x.duties || []).map(function(k){ return dutyLabel(k); }).join(', '));
+return '<tr><td>' + esc(x.name) + '</td><td>' + esc(x.u) + '</td><td>' + x.role + '</td><td style="font-size:12px">' + esc(dstr) + '</td><td><button class="B" onclick="editDuties(' + i + ')">✏️ Majukumu</button></td><td>' + (x.u === 'admin' ? '' : '<button class="R" onclick="delOne(\'users\',' + i + ',\'users\')">X</button>') + '</td></tr>';
+})) + '</div>';
+h += '<div id="editDutiesArea"></div>';
 }
 if(p === 'changepass'){
 h = '<div class="C"><h3>🔐 CHANGE PASSWORD</h3><label>Zamani</label><input id="cpOld" type="password"><label>Mpya</label><input id="cpNew" type="password"><label>Rudia</label><input id="cpNew2" type="password"><button class="G" onclick="doChangePass()">✅ BADILISHA</button></div>';
@@ -567,6 +635,7 @@ document.getElementById('app').innerHTML = h;
 if(p === 'vou'){ calcPvWht(); previewPvNo(); }
 if(p === 'forecast') calcForecast();
 if(p === 'search') doSearch();
+if(p === 'users') setTimeout(autoTickDuties, 200);
 }
  function setBankTab(t){ window._bankTab = t; show('bankacc'); }
 function changeBankSel(){ window._selBank = Number(val('bankSel')); show('bank'); }
@@ -604,10 +673,39 @@ var n = val('newIncSrc');
 if(!n){ alert('Andika chanzo'); return; }
 DB.chart.push({ kind: 'Income', name: n, cls: 'Class B' }); save(); show('inc');
 }
+function autoTickDuties(){
+var role = val('nuRole') || 'Mhasibu';
+var duties = autoDutiesForRole(role);
+document.querySelectorAll('.newDuty').forEach(function(el){ el.checked = duties.indexOf(el.value) !== -1; });
+}
 function addUser(){
-var nm = val('nuName'), u = val('nuUser').toLowerCase(), p = val('nuPass');
-if(!nm || !u || !p){ alert('Jaza zote'); return; }
-saveOne('users', { u: u, p: p, role: val('nuRole'), name: nm }, 'users');
+var nm = val('nuName'), u = val('nuUser').toLowerCase(), p = val('nuPass'), role = val('nuRole');
+if(!nm || !u || !p){ alert('Jaza Jina, Username, Password'); return; }
+var duties = getCheckedDuties('newDuty');
+if(!duties.length) duties = autoDutiesForRole(role);
+DB.users.push({ u: u, p: p, role: role, name: nm, duties: duties });
+save(); show('users'); alert('User ' + nm + ' ameongezwa na Majukumu: ' + duties.map(function(k){ return dutyLabel(k); }).join(', '));
+}
+function editDuties(i){
+var user = DB.users[i];
+var html = '<div class="C" style="border:2px solid #f59e0b"><h4>✏️ Badilisha Majukumu ya ' + esc(user.name) + ' (' + user.role + ')</h4>';
+html += '<label>Role Mpya</label><select id="editRole_' + i + '"><option>Mhasibu</option><option>Cashier</option><option>Katibu</option><option>Mkaguzi</option><option>Manager</option><option>Admin</option></select>';
+html += '<label>Majukumu - Tick Anayopewa Sasa</label><div class="dutyBox">';
+ALL_DUTIES.forEach(function(d){
+var chk = (user.duties || []).indexOf(d.key) !== -1 ? 'checked' : '';
+html += '<label><input type="checkbox" class="editDuty_' + i + '" value="' + d.key + '" ' + chk + '> ' + d.label + '</label>';
+});
+html += '</div><button class="G" onclick="saveDuties(' + i + ')">✅ HIFADHI MAJUKUMU</button></div>';
+document.getElementById('editDutiesArea').innerHTML = html;
+document.getElementById('editRole_' + i).value = user.role;
+}
+function saveDuties(i){
+var duties = [];
+document.querySelectorAll('.editDuty_' + i + ':checked').forEach(function(el){ duties.push(el.value); });
+DB.users[i].duties = duties;
+DB.users[i].role = val('editRole_' + i);
+if(DB.users[i].u === CUR.u){ CUR.duties = duties; CUR.role = DB.users[i].role; }
+save(); show('users'); renderMenu(); alert('Majukumu ya ' + DB.users[i].name + ' yamebadilishwa!');
 }
 function doChangePass(){
 var o = val('cpOld'), n = val('cpNew'), n2 = val('cpNew2');
