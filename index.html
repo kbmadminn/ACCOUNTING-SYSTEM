@@ -556,6 +556,36 @@ transfers.forEach(function(x){ if(x.date.slice(0,7) === monthStr) periodT += Num
 spends.forEach(function(x){ if(x.date.slice(0,7) === monthStr) periodS += Number(x.amt); if(x.date.slice(0,7) < monthStr) openBal -= Number(x.amt); });
 }
 var closeBal = openBal + periodT - periodS;
+
+// --- 1. KICHWA TU - HAKUNA BALANCE, HAKUNA TRANSFER BUTTON ---
+h = '<div class="C"><h3 style="text-align:center">PETTY CASH</h3><p style="text-align:center">Fomu ya Malipo - Cashier</p></div>';
+
+// --- 2. FOMU YA MALIPO - PC No MANUAL SASA ---
+h += '<div class="C" style="border:2px solid #16a34a"><h3 style="text-align:center">PETTY CASH - Fomu ya Malipo</h3>';
+h += '<label>1. PC No - Andika Mwenyewe Kulingana na Kitabu Chako *</label><input id="pettyNo" placeholder="Mf: PC-101, PC-2026/45, 001">';
+h += '<label>2. Jina la Anayelipwa</label><input id="pettyTo" placeholder="Mf: Mtu binafsi, Pharmacy, Mhasibu">';
+h += '<label>3. Kiasi Anacholipwa - Kwa Namba</label><input id="pettyAmt" type="number" placeholder="Mf: 70000" oninput="updateWords()">';
+h += '<label>4. Kiasi Kwa Maneno - Kinaandikwa chenyewe</label><input id="pettyWords" placeholder="Sabini Elfu Shilingi Tu" readonly><div id="pcWordsShow" style="font-size:13px;color:#16a34a;font-weight:bold"></div>';
+h += '<label>5. Maelezo ya Malipo</label><input id="pettyDesc" placeholder="Mf: Kumpeleka mhasibu bank, Dawa, Chai">';
+h += '<label>6. Expense Category - Account Name</label><select id="pcCat">' + chartOpt('Expenditure') + '</select>';
+h += '<label>7. Class</label><select id="pcClass"><option>Class A - Utawala</option><option>Class B - Huduma</option><option>Class C - Miradi</option><option>Class D - Uendeshaji</option><option>Class E - Nyingine</option></select>';
+h += '<button class="G" onclick="addPettySpend()">💸 FANYA MALIPO</button> <button class="B" onclick="printPetty()">🖨 PRINT PC REPORT</button></div>';
+
+// --- 3. JEDWALI LA MALIPO - PC No ya Manual ---
+h += '<div class="C"><h4>Jedwali la Malipo - Account to Charge</h4>';
+h += tbl(['PC No', 'Tarehe', 'Anayelipwa', 'ACCOUNT NAME', 'A/C', 'AMOUNT'], spends.map(function(x, i){ return '<tr><td><b>' + esc(x.pcNo || ('PC-' + (i + 1))) + '</b></td><td>' + x.date + '</td><td>' + esc(x.to) + '</td><td>' + esc(x.cat || '-') + ' - ' + esc(x.cls || '-') + '</td><td>' + esc(x.pcNo || ('PC-' + (i + 1))) + '</td><td>' + F(x.amt) + '</td></tr>'; }));
+h += tbl(['PC No', 'Anayelipwa', 'Kiasi', 'Print Voucher'], spends.map(function(x, i){ return '<tr><td><b>' + esc(x.pcNo || ('PC-' + (i + 1))) + '</b></td><td>' + esc(x.to) + '</td><td>' + F(x.amt) + '</td><td><button class="B" onclick="printPettyReceipt(' + i + ')">🖨 PRINT</button></td></tr>'; }));
+h += '</div>';
+
+// --- 4. CASH CONTROL - SASA IKO CHINI KABISA BAADA YA VYOTE ---
+h += '<div class="C" style="background:#fefce8;border:2px solid #f59e0b"><h4>📅 CASH CONTROL - Chagua: <button class="B" onclick="setPcMode(\'daily\')" style="background:' + (mode === 'daily' ? '#16a34a' : '#2563eb') + '">📅 DAILY</button> <button class="B" onclick="setPcMode(\'monthly\')" style="background:' + (mode === 'monthly' ? '#16a34a' : '#2563eb') + '">📆 MONTHLY</button></h4>';
+h += '<p>' + (mode === 'daily' ? 'Leo: ' + todayStr : 'Mwezi: ' + monthStr) + ' | Opening: <b>' + F(openBal) + '</b> | Pokea: <b style="color:green">+' + F(periodT) + '</b> | Tumia: <b style="color:red">-' + F(periodS) + '</b> | <b>Closing: ' + F(closeBal) + '</b></p>';
+h += '<p>Balance Sasa: <b style="font-size:18px;color:#16a34a">' + F(bal) + '</b></p>';
+h += '<label>Cash Mkononi - Hesabu Uliyonayo</label><input id="pcPhysical" type="number" placeholder="Mf: 470000"><button class="B" onclick="checkPettyDaily()">🔍 LINGANISHA NA SYSTEM</button> <button class="G" onclick="closePettyDay()">🔒 FUNGA ' + (mode === 'daily' ? 'SIKU' : 'MWEZI') + '</button><div id="pcDailyMsg"></div>';
+h += tbl(['Tarehe', 'Opening', 'Pokea', 'Tumia', 'Closing'], (DB.pettyDaily || []).map(function(x){ return '<tr><td>' + x.date + ' (' + (x.mode || 'daily') + ')</td><td>' + F(x.opening) + '</td><td>' + F(x.received) + '</td><td>' + F(x.spent) + '</td><td>' + F(x.closing) + '</td></tr>'; }));
+h += '</div>';
+}
+var closeBal = openBal + periodT - periodS;
 h = '<div class="C"><h3 style="text-align:center">PETTY CASH</h3>';
 h += '<p style="text-align:center">Balance Sasa: <b style="font-size:20px;color:#16a34a">' + F(bal) + '</b> | <button class="B" onclick="show(\'transferpc\')" style="background:#facc15;color:#000">💰 Mhasibu - Transfer Pesa Hapa</button></p></div>';
 h += '<div class="C" style="background:#fefce8;border:2px solid #f59e0b"><h4>📅 CASH CONTROL - Chagua: <button class="B" onclick="setPcMode(\'daily\')" style="background:' + (mode === 'daily' ? '#16a34a' : '#2563eb') + '">📅 DAILY</button> <button class="B" onclick="setPcMode(\'monthly\')" style="background:' + (mode === 'monthly' ? '#16a34a' : '#2563eb') + '">📆 MONTHLY</button></h4>';
