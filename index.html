@@ -773,15 +773,19 @@ DB.exp.push({ type: 'Petty Cash Transfer', purp: 'Fund Transfer: ' + b.short + '
 save(); show('transferpc'); alert('Pesa ' + F(amt) + ' imehamishwa kutoka ' + b.short + ' kwenda Petty Cash!');
 }
 function addPettySpend(){
-var bal = calcPettyBalance(), amt = num('pettyAmt'), desc = val('pettyDesc'), to = val('pettyTo');
+var bal = calcPettyBalance(), amt = num('pettyAmt'), desc = val('pettyDesc'), to = val('pettyTo'), pcNo = val('pettyNo');
+if(!pcNo){ alert('Weka PC No kwanza - Kulingana na Kitabu chako! Mf: PC-101'); document.getElementById('pettyNo').focus(); return; }
 if(!to || !amt || !desc){ alert('Weka Jina la Anayelipwa, Kiasi na Maelezo'); return; }
 if(amt > bal){ alert('Balance haitoshi! Balance ni ' + F(bal)); return; }
 if(!DB.pettySpend) DB.pettySpend = [];
 var idx = DB.pettySpend.length;
-DB.pettySpend.push({ to: to, cat: val('pcCat'), cls: val('pcClass'), desc: desc, amt: amt, words: val('pettyWords') || amountInWords(amt), date: today() });
-DB.exp.push({ type: val('pcCat'), purp: 'PC [' + val('pcClass') + ']: ' + desc + ' - Kwa ' + to, amt: amt, fromPettySpend: true });
+// Angalia kama PC No imeshatumika
+var dup = DB.pettySpend.some(function(x){ return String(x.pcNo||'').toLowerCase() === pcNo.toLowerCase(); });
+if(dup){ if(!confirm('PC No ' + pcNo + ' imeshatumika! Unataka kuendelea nayo?')) return; }
+DB.pettySpend.push({ pcNo: pcNo, to: to, cat: val('pcCat'), cls: val('pcClass'), desc: desc, amt: amt, words: val('pettyWords') || amountInWords(amt), date: today() });
+DB.exp.push({ type: val('pcCat'), purp: 'PC [' + pcNo + '][' + val('pcClass') + ']: ' + desc + ' - Kwa ' + to, amt: amt, fromPettySpend: true });
 save(); show('petty');
-if(confirm('Malipo yamefanyika! Unataka ku-PRINT voucher ya ' + to + '?')) printPettyReceipt(idx);
+if(confirm('Malipo yamefanyika! Unataka ku-PRINT voucher ya ' + to + ' - ' + pcNo + '?')) printPettyReceipt(idx);
 }
 function addPetty(){ addPettySpend(); }
 function printPetty(){
