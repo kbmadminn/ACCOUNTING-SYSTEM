@@ -793,7 +793,7 @@ var bal = calcPettyBalance();
 var mode = window._pcMode || 'daily';
 var html = '<div class="doc"><h2 style="text-align:center">PETTY CASH</h2><p style="text-align:center">REPORT - ' + (mode === 'daily' ? 'DAILY ' + today() : 'MONTHLY ' + today().slice(0,7)) + ' - FY ' + DB.fy + '</p><p>Balance: <b>' + F(bal) + '</b></p>';
 html += '<p><b>Account to Charge:</b></p>';
-html += tbl(['ACCOUNT NAME', 'A/C', 'AMOUNT', 'Anayelipwa', 'Maelezo'], (DB.pettySpend || []).map(function(x, i){ return '<tr><td>' + esc(x.cat || '-') + ' - ' + esc(x.cls || '-') + '</td><td>PC-' + (i + 1) + '</td><td>' + F(x.amt) + '</td><td>' + esc(x.to) + '</td><td>' + esc(x.desc) + '</td></tr>'; }));
+html += tbl(['ACCOUNT NAME', 'A/C', 'AMOUNT', 'Anayelipwa', 'Maelezo'], (DB.pettySpend || []).map(function(x, i){ return '<tr><td>' + esc(x.cat || '-') + ' - ' + esc(x.cls || '-') + '</td><td>' + esc(x.pcNo || ('PC-' + (i + 1))) + '</td><td>' + F(x.amt) + '</td><td>' + esc(x.to) + '</td><td>' + esc(x.desc) + '</td></tr>'; }));
 html += sigPettyHTML() + '</div>';
 printDoc(html);
 }
