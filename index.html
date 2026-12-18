@@ -293,7 +293,7 @@ if(inp) inp.value = amountInWords(num('pettyAmt'));
 function pettyAccountTable(x, i){
 var html = '<p><b>Account to Charge:</b></p>';
 html += '<table><tr><th>ACCOUNT NAME</th><th>A/C</th><th>AMOUNT</th><th>Maelezo</th></tr>';
-html += '<tr><td>' + esc(x.cat || '-') + ' - ' + esc(x.cls || '-') + '</td><td>PC-' + (i + 1) + '</td><td>' + F(x.amt) + '</td><td>' + esc(x.desc) + '</td></tr>';
+html += '<tr><td>' + esc(x.cat || '-') + ' - ' + esc(x.cls || '-') + '</td><td>' + esc(x.pcNo || ('PC-' + (i + 1))) + '</td><td>' + F(x.amt) + '</td><td>' + esc(x.desc) + '</td></tr>';
 html += '<tr><td><b>TOTAL</b></td><td></td><td><b>' + F(x.amt) + '</b></td><td></td></tr></table>';
 return html;
 }
