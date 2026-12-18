@@ -800,7 +800,7 @@ printDoc(html);
 function printPettyReceipt(i){
 var x = DB.pettySpend[i];
 if(!x) return;
-var html = '<div class="doc"><h2 style="text-align:center">PETTY CASH</h2><p style="text-align:center">PETTY CASH VOUCHER - PC-' + (i + 1) + '</p>';
+html += '<p style="text-align:center">PETTY CASH VOUCHER - ' + esc(x.pcNo || ('PC-' + (i + 1))) + '</p>';
 html += '<p>Tarehe: ' + x.date + '</p>';
 html += '<p>Jina la Anayelipwa: <b>' + esc(x.to) + '</b></p>';
 html += '<p>Kiasi: <b>' + F(x.amt) + '</b></p>';
